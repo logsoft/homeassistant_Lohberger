@@ -130,6 +130,7 @@ def test_the_committed_rules_files_follow_the_topics_and_the_pin() -> None:
         assert f"<!-- haci-vendor: {source['repo']}@{source['ref']} {topic.source} sha256:" in text
 
 
+@pytest.mark.skipif(not (ROOT / "initialize.sh").exists(), reason="initialize.sh removes itself after initialization")
 def test_initialize_leaves_every_rules_file_alone() -> None:
     """initialize.sh would rewrite the marker's repository name and break its digest, so it skips every topic's file."""
     script = (ROOT / "initialize.sh").read_text(encoding="utf-8")
