@@ -17,13 +17,17 @@
 > [Apache License 2.0](LICENSE). Never leave a stove unattended because of this integration, follow the
 > manufacturer's instructions and local safety rules, and do not use it if you do not accept these terms.
 
-A Home Assistant custom integration for Lohberger pellet stoves that report to a local server over TCP.
+> [!CAUTION]
+> **As of now untested!**
 
-Home Assistant becomes that server. The stove connects on its own schedule. During each connection the integration
-reads every configured datapoint (`GETPARAM<n>`) and sends any queued writes (`SETPARAM<n>=<value>`). Nothing else has to run
-besides Home Assistant.
+A Home Assistant integration for Lohberger pellet stoves.
 
-This integration is only tested and probably only works with the old Firmware before the 2026 Update of the stove firmware. I do not have a stove with the new firmware and do not know what got changed in that firmware.
+Home Assistant mimics the vendor server. The stove connects on its own schedule. During each connection the integration
+reads every configured datapoint (`GETPARAM<n>`) and sends any queued writes (`SETPARAM<n>=<value>`).
+The used params are reverse engineered!
+Every param with only a number is still unknown!
+
+This integration is only tested with Firmware xxxx
 
 ## Features
 
