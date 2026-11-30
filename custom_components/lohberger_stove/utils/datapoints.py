@@ -10,7 +10,7 @@ from enum import StrEnum
 import re
 from typing import Any
 
-from custom_components.lohberger_stove.const import LOGGER
+from custom_components.lohberger_stove.const import LOGGER, WRITABLE_PARAMS
 from homeassistant.const import Platform
 
 ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -130,10 +130,7 @@ class Datapoint:
             DatapointError: With the translation key of the first problem found.
 
         """
-        if not ID_PATTERN.match(self.id):
-            raise DatapointError("invalid_id")
-        if self.param < 0:
-            raise DatapointError("invalid_param")
+        self.validate_basics()
         if self.scale == 0:
             raise DatapointError("invalid_scale")
         if self.precision is not None and not 0 <= self.precision <= 6:
@@ -144,6 +141,43 @@ class Datapoint:
             raise DatapointError("invalid_range")
         if self.type is DatapointType.SELECT and not self.options:
             raise DatapointError("invalid_options")
+        if not all(is_write_allowed(self.param, value) for value in self.write_values()):
+            raise DatapointError("write_value_not_allowed")
+
+    def validate_basics(self) -> None:
+        """
+        Check ID, parameter and whether the type may write to that parameter.
+
+        Raises:
+            DatapointError: With the translation key of the first problem found.
+
+        """
+        if not ID_PATTERN.match(self.id):
+            raise DatapointError("invalid_id")
+        if self.param < 0:
+            raise DatapointError("invalid_param")
+        if self.type.writable and self.param not in WRITABLE_PARAMS:
+            raise DatapointError("param_read_only")
+
+    def write_values(self) -> list[int]:
+        """
+        Return every raw value this datapoint can send, or the bounds of its range for a number.
+
+        Returns:
+            The raw values; empty for read-only types.
+
+        """
+        match self.type:
+            case DatapointType.SWITCH:
+                return [self.on_value, self.off_value]
+            case DatapointType.NUMBER:
+                return [self.number_to_raw(self.min_value), self.number_to_raw(self.max_value)]
+            case DatapointType.SELECT:
+                return list(self.options)
+            case DatapointType.BUTTON:
+                return [self.press_value]
+            case _:
+                return []
 
     def to_dict(self) -> dict[str, Any]:
         """
@@ -189,6 +223,18 @@ class Datapoint:
 
         """
         return round(value * self.scale)
+
+
+def is_write_allowed(param: int, value: int) -> bool:
+    """
+    Check a write against the fixed allowlist of writable parameters and values.
+
+    Returns:
+        Whether `SETPARAM<param>=<value>` may be sent.
+
+    """
+    limits = WRITABLE_PARAMS.get(param)
+    return limits is not None and limits[0] <= value <= limits[1]
 
 
 def parse_select_options(text: str) -> dict[int, str]:

@@ -65,42 +65,53 @@ async def test_device_gets_firmware_version(hass: HomeAssistant, init_integratio
 async def test_writes_are_queued_until_next_session(
     hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any
 ) -> None:
-    """Switch, number, select and button queue SETPARAM; the next session sends them."""
+    """Switch and number queue SETPARAM; the next session sends them."""
     await run_session(hass, init_integration, stove)
 
     await hass.services.async_call("switch", "turn_on", {ATTR_ENTITY_ID: f"switch.{PREFIX}_power"}, blocking=True)
     await hass.services.async_call(
         "number", "set_value", {ATTR_ENTITY_ID: f"number.{PREFIX}_power_setting", "value": 7}, blocking=True
     )
-    await hass.services.async_call(
-        "select", "select_option", {ATTR_ENTITY_ID: f"select.{PREFIX}_mode", "option": "Comfort"}, blocking=True
-    )
-    await hass.services.async_call("button", "press", {ATTR_ENTITY_ID: f"button.{PREFIX}_reset"}, blocking=True)
 
     switch = hass.states.get(f"switch.{PREFIX}_power")
     assert switch.state == STATE_ON
     assert switch.attributes["pending_write"] is True
-    assert hass.states.get(f"sensor.{PREFIX}_pending_writes").state == "4"
+    assert hass.states.get(f"sensor.{PREFIX}_pending_writes").state == "2"
 
     stove.received.clear()
     stove.replies |= {
         "SETPARAM4096=1": b"OK;",
         "SETPARAM51=7": b"OK;",
-        "SETPARAM60=2": b"OK;",
-        "SETPARAM70=1": b"OK;",
         "GETPARAM4096": b"1;",
         "GETPARAM51": b"7;",
-        "GETPARAM60": b"2;",
     }
     await run_session(hass, init_integration, stove)
 
-    assert stove.received[1:5] == ["SETPARAM4096=1", "SETPARAM51=7", "SETPARAM60=2", "SETPARAM70=1"]
+    assert stove.received[1:3] == ["SETPARAM4096=1", "SETPARAM51=7"]
     switch = hass.states.get(f"switch.{PREFIX}_power")
     assert switch.state == STATE_ON
     assert switch.attributes["pending_write"] is False
     assert hass.states.get(f"number.{PREFIX}_power_setting").state == "7.0"
-    assert hass.states.get(f"select.{PREFIX}_mode").state == "Comfort"
     assert hass.states.get(f"sensor.{PREFIX}_pending_writes").state == "0"
+
+
+async def test_select_and_button_write_allowed_params(
+    hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any
+) -> None:
+    """Select and button also write, on the two writable parameters."""
+    await run_session(hass, init_integration, stove)
+
+    await hass.services.async_call(
+        "select", "select_option", {ATTR_ENTITY_ID: f"select.{PREFIX}_mode", "option": "Comfort"}, blocking=True
+    )
+    await hass.services.async_call("button", "press", {ATTR_ENTITY_ID: f"button.{PREFIX}_start"}, blocking=True)
+
+    stove.received.clear()
+    stove.replies |= {"SETPARAM51=8": b"OK;", "SETPARAM4096=1": b"OK;", "GETPARAM51": b"8;"}
+    await run_session(hass, init_integration, stove)
+
+    assert stove.received[1:3] == ["SETPARAM51=8", "SETPARAM4096=1"]
+    assert hass.states.get(f"select.{PREFIX}_mode").state == "Comfort"
 
 
 async def test_unload_releases_the_port(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:

@@ -6,6 +6,7 @@ from custom_components.lohberger_stove.utils.datapoints import (
     Datapoint,
     DatapointError,
     DatapointType,
+    is_write_allowed,
     load_datapoints,
     parse_raw_value,
     parse_select_options,
@@ -30,11 +31,11 @@ def test_defaults_are_valid_and_complete() -> None:
 @pytest.mark.unit
 def test_round_trip_keeps_only_non_defaults() -> None:
     """The stored form leaves out defaults and loads back to the same datapoint."""
-    datapoint = Datapoint(id="p60", name="Mode", param=60, type=DatapointType.SELECT, options={0: "Off", 1: "On"})
+    datapoint = Datapoint(id="p51", name="Mode", param=51, type=DatapointType.SELECT, options={2: "Low", 8: "High"})
 
     stored = datapoint.to_dict()
 
-    assert stored == {"id": "p60", "name": "Mode", "param": 60, "type": "select", "options": {"0": "Off", "1": "On"}}
+    assert stored == {"id": "p51", "name": "Mode", "param": 51, "type": "select", "options": {"2": "Low", "8": "High"}}
     assert Datapoint.from_dict(stored) == datapoint
 
 
@@ -55,9 +56,42 @@ def test_scaling() -> None:
         ({"id": "bad id", "name": "x", "param": 1}, "invalid_id"),
         ({"id": "k", "name": "x", "param": -1}, "invalid_param"),
         ({"id": "k", "name": "x", "param": 1, "scale": 0}, "invalid_scale"),
-        ({"id": "k", "name": "x", "param": 1, "type": "switch", "on_value": 1, "off_value": 1}, "on_equals_off"),
-        ({"id": "k", "name": "x", "param": 1, "type": "number", "min_value": 5, "max_value": 1}, "invalid_range"),
-        ({"id": "k", "name": "x", "param": 1, "type": "select"}, "invalid_options"),
+        ({"id": "k", "name": "x", "param": 4096, "type": "switch", "on_value": 1, "off_value": 1}, "on_equals_off"),
+        ({"id": "k", "name": "x", "param": 51, "type": "number", "min_value": 5, "max_value": 1}, "invalid_range"),
+        ({"id": "k", "name": "x", "param": 51, "type": "select"}, "invalid_options"),
+        pytest.param({"id": "k", "name": "x", "param": 1, "type": "switch"}, "param_read_only", id="switch"),
+        pytest.param({"id": "k", "name": "x", "param": 52, "type": "number"}, "param_read_only", id="number"),
+        pytest.param(
+            {"id": "k", "name": "x", "param": 60, "type": "select", "options": {"0": "Off"}},
+            "param_read_only",
+            id="select",
+        ),
+        pytest.param({"id": "k", "name": "x", "param": 70, "type": "button"}, "param_read_only", id="button"),
+        pytest.param(
+            {"id": "k", "name": "x", "param": 4096, "type": "switch", "on_value": 7000, "off_value": 6000},
+            "write_value_not_allowed",
+            id="switch-values",
+        ),
+        pytest.param(
+            {"id": "k", "name": "x", "param": 51, "type": "number", "min_value": 1, "max_value": 20},
+            "write_value_not_allowed",
+            id="number-max",
+        ),
+        pytest.param(
+            {"id": "k", "name": "x", "param": 51, "type": "number", "min_value": 1, "max_value": 10, "scale": 10},
+            "write_value_not_allowed",
+            id="number-scaled",
+        ),
+        pytest.param(
+            {"id": "k", "name": "x", "param": 51, "type": "select", "options": {"0": "Off", "5": "Mid"}},
+            "write_value_not_allowed",
+            id="select-option",
+        ),
+        pytest.param(
+            {"id": "k", "name": "x", "param": 4096, "type": "button", "press_value": 2},
+            "write_value_not_allowed",
+            id="button-value",
+        ),
         ({"id": "k", "name": "x"}, "invalid_datapoint"),
     ],
 )
@@ -65,6 +99,45 @@ def test_invalid_datapoints(data: dict, error: str) -> None:
     """Each invalid combination names its problem."""
     with pytest.raises(DatapointError, match=error):
         Datapoint.from_dict(data)
+
+
+@pytest.mark.unit
+def test_read_types_accept_any_parameter() -> None:
+    """Sensors and binary sensors never write, so every parameter can be read."""
+    assert Datapoint.from_dict({"id": "k", "name": "x", "param": 52, "type": "sensor"}).param == 52
+    assert Datapoint.from_dict({"id": "k", "name": "x", "param": 1, "type": "binary_sensor"}).param == 1
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("param", "value", "allowed"),
+    [
+        pytest.param(4096, 0, True, id="off"),
+        pytest.param(4096, 1, True, id="on"),
+        pytest.param(4096, 2, False, id="on-off-out-of-range"),
+        pytest.param(51, 1, True, id="power-min"),
+        pytest.param(51, 10, True, id="power-max"),
+        pytest.param(51, 0, False, id="power-below"),
+        pytest.param(51, 11, False, id="power-above"),
+        pytest.param(52, 1, False, id="read-only-param"),
+    ],
+)
+def test_write_allowlist(param: int, value: int, allowed: bool) -> None:
+    """Only on/off and the power setting, within their ranges, may be written."""
+    assert is_write_allowed(param, value) is allowed
+
+
+@pytest.mark.unit
+def test_writable_datapoint_on_read_only_param_is_dropped() -> None:
+    """A stored write datapoint for any other parameter is not loaded, so it never becomes an entity."""
+    loaded = load_datapoints(
+        [
+            {"id": "a", "name": "a", "param": 51, "type": "number", "min_value": 1, "max_value": 10},
+            {"id": "b", "name": "b", "param": 200, "type": "switch"},
+        ]
+    )
+
+    assert [dp.id for dp in loaded] == ["a"]
 
 
 @pytest.mark.unit

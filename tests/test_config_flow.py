@@ -139,11 +139,21 @@ async def test_options_validation_errors(hass: HomeAssistant, init_integration: 
     result = await hass.config_entries.options.async_configure(
         flow_id, {"id": "p80", "name": "Mode 2", "param": 80, "type": "select"}
     )
+    assert result["errors"] == {"param": "param_read_only"}
+
+    result = await hass.config_entries.options.async_configure(
+        flow_id, {"id": "p51_mode2", "name": "Mode 2", "param": 51, "type": "select"}
+    )
     result = await hass.config_entries.options.async_configure(flow_id, {"options": "Off\nOn", "enabled_default": True})
     assert result["errors"] == {"base": "invalid_options"}
 
     result = await hass.config_entries.options.async_configure(
         flow_id, {"options": "0=Off\n1=On", "enabled_default": True}
+    )
+    assert result["errors"] == {"base": "write_value_not_allowed"}
+
+    result = await hass.config_entries.options.async_configure(
+        flow_id, {"options": "1=Low\n10=High", "enabled_default": True}
     )
     assert result["type"] is FlowResultType.MENU
 

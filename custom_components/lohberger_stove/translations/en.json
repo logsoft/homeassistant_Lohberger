@@ -167,7 +167,9 @@
       "on_equals_off": "The on and off values must differ.",
       "invalid_range": "The minimum must be below the maximum and the step above 0.",
       "invalid_options": "Write one option per line as raw=Label, with whole numbers before = and no label twice.",
-      "invalid_datapoint": "The datapoint is incomplete or contains an invalid value."
+      "invalid_datapoint": "The datapoint is incomplete or contains an invalid value.",
+      "param_read_only": "This parameter is read-only. For safety only parameter 4096 (on/off) and 51 (power setting) can be written; use sensor or binary sensor for every other parameter.",
+      "write_value_not_allowed": "Every value this datapoint sends must stay in the allowed range: 0–1 for parameter 4096, 1–10 for parameter 51 (after multiplying by the divisor)."
     }
   },
   "selector": {
@@ -175,10 +177,10 @@
       "options": {
         "sensor": "Sensor (read)",
         "binary_sensor": "Binary sensor (read)",
-        "switch": "Switch (read and write)",
-        "number": "Number (read and write)",
-        "select": "Select (read and write)",
-        "button": "Button (write)"
+        "switch": "Switch (read and write; parameter 4096 or 51 only)",
+        "number": "Number (read and write; parameter 4096 or 51 only)",
+        "select": "Select (read and write; parameter 4096 or 51 only)",
+        "button": "Button (write; parameter 4096 or 51 only)"
       }
     },
     "state_class": {
@@ -222,6 +224,9 @@
   "exceptions": {
     "cannot_listen": {
       "message": "Cannot listen for the stove: {error}"
+    },
+    "write_not_allowed": {
+      "message": "Writing {value} to parameter {param} is not allowed. Only parameter 4096 (0–1) and 51 (1–10) can be written."
     }
   }
 }

@@ -17,11 +17,13 @@
 > [Apache License 2.0](LICENSE). Never leave a stove unattended because of this integration, follow the
 > manufacturer's instructions and local safety rules, and do not use it if you do not accept these terms.
 
-A Home Assistant custom integration for Lohberger pellet stoves that report to a "cloud" server over TCP.
+A Home Assistant custom integration for Lohberger pellet stoves that report to a local server over TCP.
 
 Home Assistant becomes that server. The stove connects on its own schedule. During each connection the integration
 reads every configured datapoint (`GETPARAM<n>`) and sends any queued writes (`SETPARAM<n>=<value>`). Nothing else has to run
 besides Home Assistant.
+
+This integration is only tested and probably only works with the old Firmware before the 2026 Update of the stove firmware. I do not have a stove with the new firmware and do not know what got changed in that firmware.
 
 ## Features
 
@@ -73,6 +75,20 @@ The stove only accepts commands while it is connected. Switching, setting a numb
 button therefore **queues** the write. The entity shows the requested state right away, with the attribute
 `pending_write: true`. The write goes out at the start of the next session. If the stove does not acknowledge it, it
 stays queued and is retried at the session after that.
+
+### What can be written
+
+For safety, only two parameters can ever be written to the stove:
+
+| Parameter | Meaning       | Allowed raw values |
+| --------- | ------------- | ------------------ |
+| 4096      | On / off      | 0, 1               |
+| 51        | Power setting | 1–10               |
+
+Every other parameter is read-only, so none of the stove's setup parameters can be changed from Home Assistant. The
+list is fixed in the code and cannot be changed in the options: a switch, number, select or button datapoint is only
+accepted for these two parameters and only with values in their range, and every write is checked again before it is
+queued.
 
 ## Connection handling
 

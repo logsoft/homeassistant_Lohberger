@@ -22,5 +22,12 @@ DEFAULT_AVAILABILITY_TIMEOUT = 10  # minutes without a stove session before enti
 DEFAULT_READ_TIMEOUT = 5.0  # seconds to wait for one reply
 DEFAULT_COMMAND_DELAY = 10  # milliseconds between two commands
 
+# The only parameters ever written to the stove, with the raw values allowed (inclusive): power on/off and power
+# setting. A safety limit, deliberately not configurable, so no option can change the stove's setup parameters.
+WRITABLE_PARAMS: dict[int, tuple[int, int]] = {
+    51: (1, 10),
+    4096: (0, 1),
+}
+
 # Hard limit for one whole session, so a stuck connection can never block the next one.
 SESSION_TIMEOUT = 120.0

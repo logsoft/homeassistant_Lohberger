@@ -291,12 +291,9 @@ class LohbergerStoveOptionsFlow(config_entries.OptionsFlowWithReload):
                 name=str(draft["name"]),
                 param=int(draft["param"]),
                 type=DatapointType(draft["type"]),
-                options={0: "-"},
-                on_value=1,
-                off_value=0,
-            ).validate()
+            ).validate_basics()
         except DatapointError as err:
-            field = {"invalid_id": "id", "invalid_param": "param"}.get(str(err), "base")
+            field = {"invalid_id": "id", "invalid_param": "param", "param_read_only": "param"}.get(str(err), "base")
             return {field: str(err)}
         except KeyError, TypeError, ValueError:
             return {"base": "invalid_datapoint"}

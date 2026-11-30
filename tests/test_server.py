@@ -6,7 +6,11 @@ from typing import Any
 
 import pytest
 
-from custom_components.lohberger_stove.api import LohbergerStoveServer, LohbergerStoveSessionResult
+from custom_components.lohberger_stove.api import (
+    LohbergerStoveServer,
+    LohbergerStoveSessionResult,
+    LohbergerStoveWriteNotAllowedError,
+)
 
 HOST = "127.0.0.1"
 
@@ -169,6 +173,26 @@ async def test_rejected_write_stays_queued(harness: Harness) -> None:
 
     assert harness.results[0].failed_writes == {4096: "ERR"}
     assert harness.server.pending_writes == {4096: 1}
+
+
+@pytest.mark.parametrize(
+    ("param", "value"),
+    [
+        pytest.param(52, 1, id="read-only-param"),
+        pytest.param(51, 11, id="power-too-high"),
+        pytest.param(4096, 7000, id="on-off-out-of-range"),
+    ],
+)
+async def test_disallowed_write_is_never_sent(harness: Harness, param: int, value: int) -> None:
+    """A write outside the allowlist is refused when queued, so no session ever sends it."""
+    with pytest.raises(LohbergerStoveWriteNotAllowedError):
+        harness.server.queue_write(param, value)
+    stove = harness.stove()
+    await stove.session()
+    await asyncio.sleep(0.05)
+
+    assert harness.server.pending_writes == {}
+    assert not [command for command in stove.received if command.startswith("SETPARAM")]
 
 
 async def test_new_connection_replaces_stuck_session(harness: Harness) -> None:
