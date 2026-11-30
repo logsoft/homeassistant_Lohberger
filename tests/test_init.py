@@ -1,0 +1,143 @@
+"""Setup, entities and writes, driven by a fake stove over a real TCP connection."""
+
+import asyncio
+from typing import Any
+
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.lohberger_stove.const import CONF_DATAPOINTS, DOMAIN
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+PREFIX = "lohberger_pellet_stove"
+
+
+async def run_session(hass: HomeAssistant, entry: MockConfigEntry, stove: Any) -> None:
+    """Let the fake stove run one session and wait until the coordinator has published it."""
+    coordinator = entry.runtime_data.coordinator
+    before = coordinator.data.sessions
+    await stove.session()
+    for _ in range(100):
+        if coordinator.data.sessions > before:
+            break
+        await asyncio.sleep(0.01)
+    await hass.async_block_till_done()
+
+
+async def test_entities_unavailable_until_stove_connects(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """Before the first session there are no values to show."""
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert hass.states.get(f"sensor.{PREFIX}_tempkessel").state == STATE_UNAVAILABLE
+
+
+async def test_session_updates_entities(hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any) -> None:
+    """Values from a session are scaled, compared with on/off values and mapped to labels."""
+    await run_session(hass, init_integration, stove)
+
+    assert hass.states.get(f"sensor.{PREFIX}_tempkessel").state == "65.5"
+    assert hass.states.get(f"sensor.{PREFIX}_error").state == "0"
+    assert hass.states.get(f"binary_sensor.{PREFIX}_tuerzu").state == STATE_ON
+    # One parameter, two binary sensors with different on values.
+    assert hass.states.get(f"binary_sensor.{PREFIX}_rostcmdauf").state == STATE_ON
+    # 8000 is neither its on (7000) nor its off (6000) value.
+    assert hass.states.get(f"binary_sensor.{PREFIX}_rostcmdzu").state == STATE_UNKNOWN
+    assert hass.states.get(f"switch.{PREFIX}_power").state == STATE_OFF
+    assert hass.states.get(f"number.{PREFIX}_power_setting").state == "4.0"
+    assert hass.states.get(f"select.{PREFIX}_mode").state == "Eco"
+    assert stove.received.count("GETPARAM4113") == 1
+
+
+async def test_device_gets_firmware_version(hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any) -> None:
+    """The VERSION reply becomes the device's firmware version."""
+    await run_session(hass, init_integration, stove)
+
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, init_integration.entry_id), init_integration.entry_id
+    )
+    assert device is not None
+    assert device.sw_version == "STOVE V1.23"
+
+
+async def test_writes_are_queued_until_next_session(
+    hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any
+) -> None:
+    """Switch, number, select and button queue SETPARAM; the next session sends them."""
+    await run_session(hass, init_integration, stove)
+
+    await hass.services.async_call("switch", "turn_on", {ATTR_ENTITY_ID: f"switch.{PREFIX}_power"}, blocking=True)
+    await hass.services.async_call(
+        "number", "set_value", {ATTR_ENTITY_ID: f"number.{PREFIX}_power_setting", "value": 7}, blocking=True
+    )
+    await hass.services.async_call(
+        "select", "select_option", {ATTR_ENTITY_ID: f"select.{PREFIX}_mode", "option": "Comfort"}, blocking=True
+    )
+    await hass.services.async_call("button", "press", {ATTR_ENTITY_ID: f"button.{PREFIX}_reset"}, blocking=True)
+
+    switch = hass.states.get(f"switch.{PREFIX}_power")
+    assert switch.state == STATE_ON
+    assert switch.attributes["pending_write"] is True
+    assert hass.states.get(f"sensor.{PREFIX}_pending_writes").state == "4"
+
+    stove.received.clear()
+    stove.replies |= {
+        "SETPARAM4096=1": b"OK;",
+        "SETPARAM51=7": b"OK;",
+        "SETPARAM60=2": b"OK;",
+        "SETPARAM70=1": b"OK;",
+        "GETPARAM4096": b"1;",
+        "GETPARAM51": b"7;",
+        "GETPARAM60": b"2;",
+    }
+    await run_session(hass, init_integration, stove)
+
+    assert stove.received[1:5] == ["SETPARAM4096=1", "SETPARAM51=7", "SETPARAM60=2", "SETPARAM70=1"]
+    switch = hass.states.get(f"switch.{PREFIX}_power")
+    assert switch.state == STATE_ON
+    assert switch.attributes["pending_write"] is False
+    assert hass.states.get(f"number.{PREFIX}_power_setting").state == "7.0"
+    assert hass.states.get(f"select.{PREFIX}_mode").state == "Comfort"
+    assert hass.states.get(f"sensor.{PREFIX}_pending_writes").state == "0"
+
+
+async def test_unload_releases_the_port(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """After unloading, the entry can be set up again on the same port."""
+    assert await hass.config_entries.async_unload(init_integration.entry_id)
+    assert init_integration.state is ConfigEntryState.NOT_LOADED
+
+    assert await hass.config_entries.async_setup(init_integration.entry_id)
+    assert init_integration.state is ConfigEntryState.LOADED
+
+
+async def test_port_in_use_retries_setup(hass: HomeAssistant, config_entry: MockConfigEntry, port: int) -> None:
+    """A port that is taken puts the entry into setup retry instead of failing for good."""
+    blocker = await asyncio.start_server(lambda _r, w: w.close(), "127.0.0.1", port)
+    try:
+        config_entry.add_to_hass(hass)
+        await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+        assert config_entry.state is ConfigEntryState.SETUP_RETRY
+    finally:
+        blocker.close()
+        await blocker.wait_closed()
+
+
+async def test_removed_datapoint_removes_entity(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """Deleting a datapoint in the options removes its entity; changing a type replaces it."""
+    registry = er.async_get(hass)
+    assert registry.async_get(f"sensor.{PREFIX}_error") is not None
+
+    datapoints = [dp for dp in init_integration.options[CONF_DATAPOINTS] if dp["id"] != "p4100_Error"]
+    datapoints = [{**dp, "type": "sensor"} if dp["id"] == "p4105_TuerZu" else dp for dp in datapoints]
+    hass.config_entries.async_update_entry(
+        init_integration, options={**init_integration.options, CONF_DATAPOINTS: datapoints}
+    )
+    await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
+
+    assert registry.async_get(f"sensor.{PREFIX}_error") is None
+    assert registry.async_get(f"binary_sensor.{PREFIX}_tuerzu") is None
+    assert registry.async_get(f"sensor.{PREFIX}_tuerzu") is not None

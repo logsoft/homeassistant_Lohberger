@@ -1,0 +1,18 @@
+{
+  "entity": {
+    "sensor": {
+      "firmware_version": {
+        "default": "mdi:chip"
+      },
+      "last_contact": {
+        "default": "mdi:lan-connect"
+      },
+      "pending_writes": {
+        "default": "mdi:tray-arrow-up"
+      },
+      "session_errors": {
+        "default": "mdi:alert-circle-outline"
+      }
+    }
+  }
+}

@@ -1,0 +1,121 @@
+# Lohberger Pellet Stove
+
+> [!CAUTION]
+> **DISCLAIMER — USE AT YOUR OWN RISK**
+>
+> This is an unofficial, private hobby project. It is **not affiliated with, endorsed by or supported by Lohberger**.
+> "Lohberger" is used only to describe which stove this integration talks to.
+>
+> This software controls a **heating appliance that burns fuel**. It can switch the stove on and off and change its
+> settings, and it relies on a protocol that was worked out by observation, not from official documentation.
+> Wrong values, bugs or unexpected behaviour can cause damage to the stove, the heating system or the building,
+> injury, fire, voiding of your warranty, or other loss.
+>
+> **The author accepts no responsibility or liability whatsoever for anything that happens through the use, misuse
+> or inability to use this code**, including any direct, indirect, incidental or consequential damage. The software
+> is provided "AS IS", without warranties or conditions of any kind; see sections 7 and 8 of the
+> [Apache License 2.0](LICENSE). Never leave a stove unattended because of this integration, follow the
+> manufacturer's instructions and local safety rules, and do not use it if you do not accept these terms.
+
+A Home Assistant custom integration for Lohberger pellet stoves that report to a "cloud" server over TCP.
+
+Home Assistant becomes that server. The stove connects on its own schedule. During each connection the integration
+reads every configured datapoint (`GETPARAM<n>`) and sends any queued writes (`SETPARAM<n>=<value>`). Nothing else has to run
+besides Home Assistant.
+
+## Features
+
+- **Runs inside Home Assistant.** Entities are created directly from the stove's values; no extra server needed.
+- **Datapoints are edited in the UI** (Settings → Devices & services → Lohberger Pellet Stove → Configure): add, edit,
+  remove, or reset them to the built-in defaults.
+- **Read and write.** Sensor and binary sensor read values. Switch, number, select and button also write to the stove.
+- **Scaling without templates.** Each datapoint has a divisor and a number of decimals. For example, temperatures are
+  reported in quarter degrees, so their divisor is 4.
+- **Diagnostics:** last contact, firmware version, communication errors and pending writes.
+
+## Installation
+
+1. Copy `custom_components/lohberger_stove` into your Home Assistant `config/custom_components/` folder (or add this
+   repository to HACS as a custom repository).
+2. Restart Home Assistant.
+3. Add the integration **Lohberger Pellet Stove**. Keep the listen address `0.0.0.0` and the port `50505` unless you
+   need something else.
+4. Point the stove at the Home Assistant host, usually with a DNS override or a NAT rule for the server address the
+   stove reports to.
+
+Until the stove connects for the first time, every datapoint entity shows as unavailable.
+
+## Datapoints
+
+Each datapoint becomes one entity:
+
+| Field              | Meaning                                                                |
+| ------------------ | ---------------------------------------------------------------------- |
+| Key                | Fixed ID (e.g. `p4101_TempKessel`). The entity is tied to it.          |
+| Name               | Entity name                                                            |
+| Parameter number   | `n` in `GETPARAM<n>` / `SETPARAM<n>=…`                                 |
+| Type               | sensor, binary_sensor, switch, number, select, button                  |
+| Divisor / decimals | Shown value = raw ÷ divisor, rounded. Written value = value × divisor. |
+| On / off value     | binary_sensor and switch, e.g. `7000` / `6000`                         |
+| Min / max / step   | number                                                                 |
+| Options            | select, one `raw=Label` per line                                       |
+| Value to send      | button                                                                 |
+
+Several datapoints can share one parameter (for example `p4113` as _RostCmdAuf_ and _RostCmdZu_, with different on
+values). The stove is still asked for that parameter only once per session.
+
+Changes in the options dialog collect until you choose **Save and close**. The integration then reloads. Entities of
+removed datapoints are deleted.
+
+### Writing
+
+The stove only accepts commands while it is connected. Switching, setting a number, choosing an option or pressing a
+button therefore **queues** the write. The entity shows the requested state right away, with the attribute
+`pending_write: true`. The write goes out at the start of the next session. If the stove does not acknowledge it, it
+stays queued and is retried at the session after that.
+
+## Connection handling
+
+- Replies are framed on their `;` terminator, so a reply split across packets or two replies arriving together never
+  shift a value onto the wrong parameter.
+- Every reply has a timeout and so does the whole session (120 s); a stove that stops answering ends the session.
+- If the stove hangs up mid-session, the values read so far are kept.
+- A new connection replaces a stuck one, so sessions never pile up.
+- Each parameter is asked once per session, even when several datapoints use it.
+- Write acknowledgements are checked; a failed write stays queued for the next session.
+- Everything runs in Home Assistant's event loop, and the port is released cleanly when the integration unloads.
+
+**Protocol assumptions to verify on the real stove.** Replies are assumed to end with `;`. If a reply has no `;`, it counts as complete once the line has been quiet for 0.3 s. A `SETPARAM` reply
+counts as rejected when it contains `ERR`, `FAIL`, `NAK` or `NOK`. With debug logging enabled, every command and reply
+is logged:
+
+```yaml
+logger:
+  logs:
+    custom_components.lohberger_stove: debug
+```
+
+The reply timeout, the delay between commands and the availability timeout can be changed under
+**Configure → Connection settings**.
+
+## Development
+
+The repository is based on [jpawlowski/hacs.integration_blueprint](https://github.com/jpawlowski/hacs.integration_blueprint).
+See [`AGENTS.md`](AGENTS.md) and [`docs/development/`](docs/development) for the tooling (`script/setup/bootstrap`,
+`script/lint`, `script/type-check`, `script/test`, `script/develop`).
+
+`script/fake_stove.py` stands in for the stove: it connects to a running instance, answers every command and prints
+the conversation:
+
+```bash
+script/fake_stove.py --port 50505            # one session
+script/fake_stove.py --port 50505 --every 30 # reconnect every 30 s, like the real stove
+```
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE). See also [NOTICE](NOTICE).
+
+Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" basis,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the license for the specific language
+governing permissions and limitations.

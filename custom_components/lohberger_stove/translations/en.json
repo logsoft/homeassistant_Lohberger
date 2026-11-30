@@ -1,0 +1,227 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Lohberger pellet stove",
+        "description": "Home Assistant takes over the role of the server the stove reports to. Point the stove at this Home Assistant host and the port below.",
+        "data": {
+          "host": "Listen address",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Address Home Assistant listens on for the stove. 0.0.0.0 means all network interfaces.",
+          "port": "TCP port the stove connects to. The stove's default is 50505."
+        }
+      },
+      "reconfigure": {
+        "title": "Change listening address",
+        "description": "Change where Home Assistant listens for the stove.",
+        "data": {
+          "host": "Listen address",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Address Home Assistant listens on for the stove. 0.0.0.0 means all network interfaces.",
+          "port": "TCP port the stove connects to. The stove's default is 50505."
+        }
+      }
+    },
+    "error": {
+      "cannot_listen": "Cannot listen on this address and port. Check that no other program uses the port and that the address belongs to this host.",
+      "unknown": "An unknown error occurred."
+    },
+    "abort": {
+      "already_configured": "A stove already listens on this port.",
+      "reconfigure_successful": "The listening address was changed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Stove options",
+        "description": "{count} datapoints configured. Unsaved changes: {unsaved}. Choose Save and close to apply them.",
+        "menu_options": {
+          "add_datapoint": "Add datapoint",
+          "edit_datapoint": "Edit datapoint",
+          "remove_datapoint": "Remove datapoints",
+          "settings": "Connection settings",
+          "reset_defaults": "Reset datapoints to defaults",
+          "save": "Save and close"
+        }
+      },
+      "settings": {
+        "title": "Connection settings",
+        "data": {
+          "availability_timeout": "Availability timeout",
+          "read_timeout": "Reply timeout",
+          "command_delay": "Delay between commands"
+        },
+        "data_description": {
+          "availability_timeout": "Entities become unavailable when the stove has not connected for this long.",
+          "read_timeout": "How long to wait for the stove to answer one command.",
+          "command_delay": "Pause between two commands. Increase it if the stove drops values."
+        }
+      },
+      "add_datapoint": {
+        "title": "Add datapoint",
+        "description": "A datapoint is one parameter of the stove that becomes an entity.",
+        "data": {
+          "id": "ID",
+          "name": "Name",
+          "param": "Parameter number",
+          "type": "Entity type"
+        },
+        "data_description": {
+          "id": "Fixed identifier, e.g. p4101_TempKessel. It cannot be changed later, because the entity is tied to it.",
+          "name": "Name of the entity in Home Assistant.",
+          "param": "Number used in GETPARAM / SETPARAM, e.g. 4101.",
+          "type": "Sensor and binary sensor only read. Switch, number, select and button also write to the stove."
+        }
+      },
+      "edit_datapoint": {
+        "title": "Edit datapoint",
+        "data": {
+          "id": "Datapoint"
+        },
+        "data_description": {
+          "id": "The datapoint to change."
+        }
+      },
+      "datapoint_basics": {
+        "title": "Edit datapoint {id}",
+        "data": {
+          "name": "Name",
+          "param": "Parameter number",
+          "type": "Entity type"
+        },
+        "data_description": {
+          "name": "Name of the entity in Home Assistant.",
+          "param": "Number used in GETPARAM / SETPARAM, e.g. 4101.",
+          "type": "Sensor and binary sensor only read. Switch, number, select and button also write to the stove."
+        }
+      },
+      "datapoint_details": {
+        "title": "{name} ({type})",
+        "description": "Settings for this kind of entity.",
+        "data": {
+          "unit": "Unit",
+          "device_class": "Device class",
+          "state_class": "State class",
+          "scale": "Divisor",
+          "precision": "Decimals",
+          "on_value": "Raw value for on",
+          "off_value": "Raw value for off",
+          "min_value": "Minimum",
+          "max_value": "Maximum",
+          "step": "Step",
+          "mode": "Display mode",
+          "options": "Options",
+          "press_value": "Value to send",
+          "entity_category": "Entity category",
+          "enabled_default": "Enable the entity when it is created"
+        },
+        "data_description": {
+          "unit": "Unit shown in Home Assistant, e.g. °C or %. Leave empty for plain numbers or text.",
+          "device_class": "Tells Home Assistant what is measured (temperature, power, …) for icons and unit conversion.",
+          "state_class": "Set to measurement to keep long-term statistics and graphs.",
+          "scale": "The raw value is divided by this before it is shown, and multiplied by it before a value is sent. The stove reports temperatures in quarter degrees, so they use 4.",
+          "precision": "Number of decimals shown.",
+          "on_value": "Raw value the stove reports (and is sent) for on, e.g. 1 or 7000.",
+          "off_value": "Raw value the stove reports (and is sent) for off, e.g. 0 or 6000.",
+          "min_value": "Lowest value that can be set, after dividing by the divisor.",
+          "max_value": "Highest value that can be set, after dividing by the divisor.",
+          "step": "Smallest change between two values.",
+          "mode": "Show a slider or an input box.",
+          "options": "One option per line as raw=Label, e.g. 0=Off.",
+          "press_value": "Raw value written to the parameter when the button is pressed.",
+          "entity_category": "Diagnostic or configuration entities are listed separately from the main controls.",
+          "enabled_default": "Disabled entities can be enabled later in the entity settings."
+        }
+      },
+      "remove_datapoint": {
+        "title": "Remove datapoints",
+        "data": {
+          "ids": "Datapoints"
+        },
+        "data_description": {
+          "ids": "Their entities are removed when you save."
+        }
+      },
+      "reset_defaults": {
+        "title": "Reset datapoints to defaults",
+        "description": "Replaces all datapoints with the built-in defaults. Your own changes to datapoints are lost once you save.",
+        "data": {
+          "confirm": "Replace all datapoints"
+        },
+        "data_description": {
+          "confirm": "Tick to confirm."
+        }
+      }
+    },
+    "error": {
+      "duplicate_id": "Another datapoint already uses this ID.",
+      "invalid_id": "Use 1 to 64 letters, digits, - or _.",
+      "invalid_param": "The parameter number must be 0 or higher.",
+      "invalid_scale": "The divisor must not be 0.",
+      "invalid_precision": "Decimals must be between 0 and 6.",
+      "on_equals_off": "The on and off values must differ.",
+      "invalid_range": "The minimum must be below the maximum and the step above 0.",
+      "invalid_options": "Write one option per line as raw=Label, with whole numbers before = and no label twice.",
+      "invalid_datapoint": "The datapoint is incomplete or contains an invalid value."
+    }
+  },
+  "selector": {
+    "datapoint_type": {
+      "options": {
+        "sensor": "Sensor (read)",
+        "binary_sensor": "Binary sensor (read)",
+        "switch": "Switch (read and write)",
+        "number": "Number (read and write)",
+        "select": "Select (read and write)",
+        "button": "Button (write)"
+      }
+    },
+    "state_class": {
+      "options": {
+        "measurement": "Measurement",
+        "measurement_angle": "Measurement (angle)",
+        "total": "Total",
+        "total_increasing": "Total increasing"
+      }
+    },
+    "entity_category": {
+      "options": {
+        "config": "Configuration",
+        "diagnostic": "Diagnostic"
+      }
+    },
+    "number_mode": {
+      "options": {
+        "auto": "Automatic",
+        "box": "Input box",
+        "slider": "Slider"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_contact": {
+        "name": "Last contact"
+      },
+      "firmware_version": {
+        "name": "Firmware version"
+      },
+      "session_errors": {
+        "name": "Communication errors"
+      },
+      "pending_writes": {
+        "name": "Pending writes"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_listen": {
+      "message": "Cannot listen for the stove: {error}"
+    }
+  }
+}

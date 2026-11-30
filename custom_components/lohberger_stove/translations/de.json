@@ -1,0 +1,227 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Lohberger Pelletofen",
+        "description": "Home Assistant übernimmt die Rolle des Servers, an den der Ofen seine Daten meldet. Richte den Ofen auf diesen Home-Assistant-Host und den Port unten aus.",
+        "data": {
+          "host": "Lauschadresse",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Adresse, auf der Home Assistant auf den Ofen wartet. 0.0.0.0 bedeutet alle Netzwerkschnittstellen.",
+          "port": "TCP-Port, mit dem sich der Ofen verbindet. Standard des Ofens ist 50505."
+        }
+      },
+      "reconfigure": {
+        "title": "Lauschadresse ändern",
+        "description": "Ändern, wo Home Assistant auf den Ofen wartet.",
+        "data": {
+          "host": "Lauschadresse",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Adresse, auf der Home Assistant auf den Ofen wartet. 0.0.0.0 bedeutet alle Netzwerkschnittstellen.",
+          "port": "TCP-Port, mit dem sich der Ofen verbindet. Standard des Ofens ist 50505."
+        }
+      }
+    },
+    "error": {
+      "cannot_listen": "Auf dieser Adresse und diesem Port kann nicht gelauscht werden. Prüfe, ob kein anderes Programm den Port nutzt und die Adresse zu diesem Host gehört.",
+      "unknown": "Ein unbekannter Fehler ist aufgetreten."
+    },
+    "abort": {
+      "already_configured": "Auf diesem Port lauscht bereits ein Ofen.",
+      "reconfigure_successful": "Die Lauschadresse wurde geändert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ofen-Optionen",
+        "description": "{count} Datenpunkte konfiguriert. Ungespeicherte Änderungen: {unsaved}. Mit „Speichern und schließen“ übernehmen.",
+        "menu_options": {
+          "add_datapoint": "Datenpunkt hinzufügen",
+          "edit_datapoint": "Datenpunkt bearbeiten",
+          "remove_datapoint": "Datenpunkte entfernen",
+          "settings": "Verbindungseinstellungen",
+          "reset_defaults": "Datenpunkte auf Standard zurücksetzen",
+          "save": "Speichern und schließen"
+        }
+      },
+      "settings": {
+        "title": "Verbindungseinstellungen",
+        "data": {
+          "availability_timeout": "Verfügbarkeits-Timeout",
+          "read_timeout": "Antwort-Timeout",
+          "command_delay": "Pause zwischen Befehlen"
+        },
+        "data_description": {
+          "availability_timeout": "Entitäten werden nicht verfügbar, wenn sich der Ofen so lange nicht gemeldet hat.",
+          "read_timeout": "Wie lange auf die Antwort des Ofens auf einen Befehl gewartet wird.",
+          "command_delay": "Pause zwischen zwei Befehlen. Erhöhen, wenn der Ofen Werte auslässt."
+        }
+      },
+      "add_datapoint": {
+        "title": "Datenpunkt hinzufügen",
+        "description": "Ein Datenpunkt ist ein Parameter des Ofens, aus dem eine Entität wird.",
+        "data": {
+          "id": "ID",
+          "name": "Name",
+          "param": "Parameternummer",
+          "type": "Entitätstyp"
+        },
+        "data_description": {
+          "id": "Fester Bezeichner, z. B. p4101_TempKessel. Er kann später nicht geändert werden, weil die Entität daran hängt.",
+          "name": "Name der Entität in Home Assistant.",
+          "param": "Nummer für GETPARAM / SETPARAM, z. B. 4101.",
+          "type": "Sensor und Binärsensor lesen nur. Schalter, Zahl, Auswahl und Taste schreiben auch zum Ofen."
+        }
+      },
+      "edit_datapoint": {
+        "title": "Datenpunkt bearbeiten",
+        "data": {
+          "id": "Datenpunkt"
+        },
+        "data_description": {
+          "id": "Der zu ändernde Datenpunkt."
+        }
+      },
+      "datapoint_basics": {
+        "title": "Datenpunkt {id} bearbeiten",
+        "data": {
+          "name": "Name",
+          "param": "Parameternummer",
+          "type": "Entitätstyp"
+        },
+        "data_description": {
+          "name": "Name der Entität in Home Assistant.",
+          "param": "Nummer für GETPARAM / SETPARAM, z. B. 4101.",
+          "type": "Sensor und Binärsensor lesen nur. Schalter, Zahl, Auswahl und Taste schreiben auch zum Ofen."
+        }
+      },
+      "datapoint_details": {
+        "title": "{name} ({type})",
+        "description": "Einstellungen für diese Art von Entität.",
+        "data": {
+          "unit": "Einheit",
+          "device_class": "Geräteklasse",
+          "state_class": "Zustandsklasse",
+          "scale": "Teiler",
+          "precision": "Nachkommastellen",
+          "on_value": "Rohwert für Ein",
+          "off_value": "Rohwert für Aus",
+          "min_value": "Minimum",
+          "max_value": "Maximum",
+          "step": "Schrittweite",
+          "mode": "Anzeigemodus",
+          "options": "Optionen",
+          "press_value": "Zu sendender Wert",
+          "entity_category": "Entitätskategorie",
+          "enabled_default": "Entität beim Anlegen aktivieren"
+        },
+        "data_description": {
+          "unit": "Einheit in Home Assistant, z. B. °C oder %. Leer lassen für reine Zahlen oder Text.",
+          "device_class": "Sagt Home Assistant, was gemessen wird (Temperatur, Leistung, …), für Symbole und Einheitenumrechnung.",
+          "state_class": "Auf Messung setzen, um Langzeitstatistiken und Graphen zu erhalten.",
+          "scale": "Der Rohwert wird vor der Anzeige durch diesen Wert geteilt und vor dem Senden damit multipliziert. Der Ofen meldet Temperaturen in Viertelgrad, daher 4.",
+          "precision": "Anzahl angezeigter Nachkommastellen.",
+          "on_value": "Rohwert, den der Ofen für Ein meldet (und der gesendet wird), z. B. 1 oder 7000.",
+          "off_value": "Rohwert, den der Ofen für Aus meldet (und der gesendet wird), z. B. 0 oder 6000.",
+          "min_value": "Kleinster einstellbarer Wert, nach Teilung durch den Teiler.",
+          "max_value": "Größter einstellbarer Wert, nach Teilung durch den Teiler.",
+          "step": "Kleinste Änderung zwischen zwei Werten.",
+          "mode": "Schieberegler oder Eingabefeld anzeigen.",
+          "options": "Eine Option pro Zeile als Rohwert=Bezeichnung, z. B. 0=Aus.",
+          "press_value": "Rohwert, der beim Drücken in den Parameter geschrieben wird.",
+          "entity_category": "Diagnose- und Konfigurationsentitäten werden getrennt von den Hauptelementen angezeigt.",
+          "enabled_default": "Deaktivierte Entitäten können später in den Entitätseinstellungen aktiviert werden."
+        }
+      },
+      "remove_datapoint": {
+        "title": "Datenpunkte entfernen",
+        "data": {
+          "ids": "Datenpunkte"
+        },
+        "data_description": {
+          "ids": "Ihre Entitäten werden beim Speichern entfernt."
+        }
+      },
+      "reset_defaults": {
+        "title": "Datenpunkte auf Standard zurücksetzen",
+        "description": "Ersetzt alle Datenpunkte durch die eingebauten Standardwerte. Eigene Änderungen gehen beim Speichern verloren.",
+        "data": {
+          "confirm": "Alle Datenpunkte ersetzen"
+        },
+        "data_description": {
+          "confirm": "Zum Bestätigen anhaken."
+        }
+      }
+    },
+    "error": {
+      "duplicate_id": "Ein anderer Datenpunkt nutzt diese ID bereits.",
+      "invalid_id": "1 bis 64 Buchstaben, Ziffern, - oder _ verwenden.",
+      "invalid_param": "Die Parameternummer muss 0 oder größer sein.",
+      "invalid_scale": "Der Teiler darf nicht 0 sein.",
+      "invalid_precision": "Nachkommastellen müssen zwischen 0 und 6 liegen.",
+      "on_equals_off": "Ein- und Aus-Wert müssen sich unterscheiden.",
+      "invalid_range": "Das Minimum muss unter dem Maximum liegen und die Schrittweite über 0.",
+      "invalid_options": "Eine Option pro Zeile als Rohwert=Bezeichnung, ganze Zahl vor dem =, keine Bezeichnung doppelt.",
+      "invalid_datapoint": "Der Datenpunkt ist unvollständig oder enthält einen ungültigen Wert."
+    }
+  },
+  "selector": {
+    "datapoint_type": {
+      "options": {
+        "sensor": "Sensor (lesen)",
+        "binary_sensor": "Binärsensor (lesen)",
+        "switch": "Schalter (lesen und schreiben)",
+        "number": "Zahl (lesen und schreiben)",
+        "select": "Auswahl (lesen und schreiben)",
+        "button": "Taste (schreiben)"
+      }
+    },
+    "state_class": {
+      "options": {
+        "measurement": "Messung",
+        "measurement_angle": "Messung (Winkel)",
+        "total": "Gesamt",
+        "total_increasing": "Gesamt steigend"
+      }
+    },
+    "entity_category": {
+      "options": {
+        "config": "Konfiguration",
+        "diagnostic": "Diagnose"
+      }
+    },
+    "number_mode": {
+      "options": {
+        "auto": "Automatisch",
+        "box": "Eingabefeld",
+        "slider": "Schieberegler"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_contact": {
+        "name": "Letzter Kontakt"
+      },
+      "firmware_version": {
+        "name": "Firmware-Version"
+      },
+      "session_errors": {
+        "name": "Kommunikationsfehler"
+      },
+      "pending_writes": {
+        "name": "Ausstehende Schreibvorgänge"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_listen": {
+      "message": "Kann nicht auf den Ofen lauschen: {error}"
+    }
+  }
+}

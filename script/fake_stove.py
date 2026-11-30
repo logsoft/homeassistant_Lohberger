@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""
+Pretend to be the stove: connect to the integration, answer its commands, print what it sends.
+
+Usage:
+    script/fake_stove.py [--host 127.0.0.1] [--port 50505] [--every 0]
+
+With --every N it reconnects every N seconds, the way the real stove does. Every GETPARAM gets a plausible value;
+SETPARAM is acknowledged with OK and remembered, so the next GETPARAM of that parameter returns the written value.
+"""
+
+import argparse
+import asyncio
+import random
+
+VALUES: dict[int, int] = {
+    51: 5,  # Power setting, 1-10
+    4096: 1,  # On/off
+    4101: 262,  # Boiler temperature, quarter degrees (65.5 °C)
+    4102: 1800,  # Flame temperature
+    4103: 560,  # Flue gas temperature
+    4105: 7000,  # Door closed
+    4112: 45,  # Fan percent
+}
+
+
+def reply_for(command: str) -> bytes:
+    """
+    Answer one command.
+
+    Returns:
+        The reply bytes, terminated with `;`.
+
+    """
+    if command == "VERSION":
+        return b"FAKE-STOVE V0.1;"
+    if command == "BYE":
+        return b"BYE;"
+    if command.startswith("SETPARAM"):
+        param, _, value = command.removeprefix("SETPARAM").partition("=")
+        VALUES[int(param)] = int(value)
+        return b"OK;"
+    if command.startswith("GETPARAM"):
+        param = int(command.removeprefix("GETPARAM"))
+        value = VALUES.get(param, random.randint(0, 100))
+        return f"{value};".encode()
+    return b"ERR;"
+
+
+async def session(host: str, port: int) -> None:
+    """Run one session until the integration says BYE."""
+    reader, writer = await asyncio.open_connection(host, port)
+    try:
+        while data := await asyncio.wait_for(reader.read(256), timeout=30):
+            command = data.decode()
+            reply = reply_for(command)
+            print(f"{command:<20} -> {reply.decode()}")
+            writer.write(reply)
+            await writer.drain()
+            if command == "BYE":
+                break
+    finally:
+        writer.close()
+        await writer.wait_closed()
+
+
+async def main() -> None:
+    """Parse arguments and run one session or a loop of them."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=50505)
+    parser.add_argument("--every", type=float, default=0, help="reconnect every N seconds (0 = run once)")
+    args = parser.parse_args()
+    while True:
+        await session(args.host, args.port)
+        if not args.every:
+            return
+        await asyncio.sleep(args.every)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

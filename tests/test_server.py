@@ -1,0 +1,190 @@
+"""The TCP server: reply framing, timeouts, hang-ups and queued writes."""
+
+import asyncio
+from collections.abc import AsyncGenerator, Callable
+from typing import Any
+
+import pytest
+
+from custom_components.lohberger_stove.api import LohbergerStoveServer, LohbergerStoveSessionResult
+
+HOST = "127.0.0.1"
+
+PARAMS = [4101, 4100, 4105, 4113, 4113, 4096]
+
+
+class Harness:
+    """A server on a free port that collects its session results."""
+
+    def __init__(self, port: int, make_stove: Callable[..., Any], params: list[int] | None = None) -> None:
+        """Create the server without starting it."""
+        self.port = port
+        self._make_stove = make_stove
+        self.results: list[LohbergerStoveSessionResult] = []
+        self.server = LohbergerStoveServer(
+            HOST,
+            self.port,
+            params=lambda: params or PARAMS,
+            on_session=self.results.append,
+            read_timeout=0.3,
+            command_delay=0,
+            session_timeout=10,
+        )
+
+    def stove(self, **overrides: bytes) -> Any:
+        """
+        Return a fake stove for this server.
+
+        Returns:
+            The fake stove.
+
+        """
+        return self._make_stove(self.port, **overrides)
+
+
+@pytest.fixture
+async def harness(port: int, make_stove: Callable[..., Any]) -> AsyncGenerator[Harness]:
+    """
+    Start a server and stop it after the test.
+
+    Yields:
+        The running harness.
+
+    """
+    harness = Harness(port, make_stove)
+    await harness.server.async_start()
+    yield harness
+    await harness.server.async_stop()
+
+
+async def test_session_reads_every_param_once(harness: Harness) -> None:
+    """VERSION, each distinct GETPARAM once, then BYE."""
+    stove = harness.stove()
+    await stove.session()
+    await asyncio.sleep(0.05)
+
+    assert stove.received == [
+        "VERSION",
+        "GETPARAM4101",
+        "GETPARAM4100",
+        "GETPARAM4105",
+        "GETPARAM4113",
+        "GETPARAM4096",
+        "BYE",
+    ]
+    (result,) = harness.results
+    assert result.version == "STOVE V1.23"
+    assert result.values == {4101: 262, 4100: 0, 4105: 7000, 4113: 8000, 4096: 0}
+    assert result.errors == 0
+    assert result.complete
+
+
+async def test_split_replies_are_joined(harness: Harness) -> None:
+    """A reply that arrives in two TCP segments is still one value."""
+    await harness.stove().session(split=True)
+    await asyncio.sleep(0.05)
+
+    assert harness.results[0].values[4101] == 262
+    assert harness.results[0].values[4105] == 7000
+
+
+async def test_extra_reply_does_not_shift_values(harness: Harness) -> None:
+    """Two replies merged into one segment: the extra one is dropped instead of landing on the next parameter."""
+    await harness.stove(GETPARAM4101=b"262;999;").session()
+    await asyncio.sleep(0.05)
+
+    values = harness.results[0].values
+    assert values[4101] == 262
+    assert values[4100] == 0
+    assert 999 not in values.values()
+
+
+async def test_reply_without_terminator(harness: Harness) -> None:
+    """A reply without `;` counts as complete once the line goes quiet."""
+    await harness.stove(GETPARAM4100=b"17").session()
+    await asyncio.sleep(0.05)
+
+    assert harness.results[0].values[4100] == 17
+    assert harness.results[0].values[4105] == 7000
+
+
+async def test_missing_reply_is_skipped(harness: Harness) -> None:
+    """A parameter the stove does not answer times out; the rest of the session goes on."""
+    stove = harness.stove()
+    del stove.replies["GETPARAM4100"]
+    await stove.session()
+    await asyncio.sleep(0.05)
+
+    result = harness.results[0]
+    assert 4100 not in result.values
+    assert result.values[4105] == 7000
+    assert result.errors == 1
+    assert result.complete
+
+
+async def test_silent_stove_ends_session(port: int, make_stove: Callable[..., Any]) -> None:
+    """After three timeouts in a row the session ends instead of asking for every parameter."""
+    harness = Harness(port, make_stove, params=[1, 2, 3, 4, 5, 6])
+    await harness.server.async_start()
+    try:
+        stove = harness.stove()
+        await stove.session()
+        await asyncio.sleep(0.05)
+    finally:
+        await harness.server.async_stop()
+
+    assert stove.received == ["VERSION", "GETPARAM1", "GETPARAM2", "GETPARAM3", "BYE"]
+    assert harness.results[0].errors == 3
+    assert not harness.results[0].complete
+
+
+async def test_hang_up_keeps_partial_values(harness: Harness) -> None:
+    """A stove that hangs up mid-session ends it at once, and the values read so far are kept."""
+    await harness.stove().session(hang_up_after=3)
+    await asyncio.sleep(0.05)
+
+    (result,) = harness.results
+    assert result.values == {4101: 262}
+    assert not result.complete
+
+
+async def test_queued_write_is_sent_and_cleared(harness: Harness) -> None:
+    """A queued write goes out before the reads and leaves the queue once acknowledged."""
+    harness.server.queue_write(4096, 1)
+    stove = harness.stove(**{"SETPARAM4096=1": b"OK;", "GETPARAM4096": b"1;"})
+    await stove.session()
+    await asyncio.sleep(0.05)
+
+    assert stove.received[1] == "SETPARAM4096=1"
+    assert harness.results[0].written == {4096: 1}
+    assert harness.results[0].values[4096] == 1
+    assert harness.server.pending_writes == {}
+
+
+async def test_rejected_write_stays_queued(harness: Harness) -> None:
+    """A write the stove rejects stays queued for the next session."""
+    harness.server.queue_write(4096, 1)
+    await harness.stove(**{"SETPARAM4096=1": b"ERR;"}).session()
+    await asyncio.sleep(0.05)
+
+    assert harness.results[0].failed_writes == {4096: "ERR"}
+    assert harness.server.pending_writes == {4096: 1}
+
+
+async def test_new_connection_replaces_stuck_session(harness: Harness) -> None:
+    """A stove that reconnects while the old session hangs gets a fresh session."""
+    reader, writer = await asyncio.open_connection(HOST, harness.port)
+    await reader.read(256)  # VERSION, never answered: the session waits for the reply.
+
+    await harness.stove().session()
+    await asyncio.sleep(0.05)
+
+    assert any(result.values.get(4101) == 262 for result in harness.results)
+    writer.close()
+    await writer.wait_closed()
+
+
+async def test_stop_frees_the_port(harness: Harness) -> None:
+    """After stopping, the port can be bound again right away."""
+    await harness.server.async_stop()
+    await harness.server.async_start()
