@@ -67,13 +67,13 @@ TEST_DATAPOINTS = [
         "max_value": 10.0,
     },
     {
-        "id": "p60_mode",
+        "id": "p51_mode",
         "name": "Mode",
-        "param": 60,
+        "param": 51,
         "type": "select",
-        "options": {"0": "Off", "1": "Eco", "2": "Comfort"},
+        "options": {"2": "Low", "4": "Eco", "8": "Comfort"},
     },
-    {"id": "p70_reset", "name": "Reset", "param": 70, "type": "button", "press_value": 1},
+    {"id": "p4096_start", "name": "Start", "param": 4096, "type": "button", "press_value": 1},
 ]
 
 
@@ -152,7 +152,6 @@ DEFAULT_REPLIES: dict[str, bytes | Callable[[], bytes]] = {
     "GETPARAM4113": b"8000;",
     "GETPARAM4096": b"0;",
     "GETPARAM51": b"4;",
-    "GETPARAM60": b"1;",
 }
 
 

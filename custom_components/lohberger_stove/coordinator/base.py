@@ -13,6 +13,7 @@ from custom_components.lohberger_stove.api import (
     LohbergerStoveApiClientCommunicationError,
     LohbergerStoveServer,
     LohbergerStoveSessionResult,
+    LohbergerStoveWriteNotAllowedError,
 )
 from custom_components.lohberger_stove.const import (
     CONF_AVAILABILITY_TIMEOUT,
@@ -29,7 +30,7 @@ from custom_components.lohberger_stove.const import (
 from custom_components.lohberger_stove.utils.datapoints import Datapoint, RawValue, load_datapoints
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -125,8 +126,21 @@ class LohbergerStoveDataUpdateCoordinator(DataUpdateCoordinator[LohbergerStoveSt
 
     @callback
     def async_queue_write(self, param: int, value: int) -> None:
-        """Queue a write for the next session and show it right away."""
-        self.server.queue_write(param, value)
+        """
+        Queue a write for the next session and show it right away.
+
+        Raises:
+            ServiceValidationError: If the parameter is read-only or the value is outside its allowed range.
+
+        """
+        try:
+            self.server.queue_write(param, value)
+        except LohbergerStoveWriteNotAllowedError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="write_not_allowed",
+                translation_placeholders={"param": str(param), "value": str(value)},
+            ) from err
         self.async_set_updated_data(replace(self.data, pending=self.server.pending_writes))
 
     def _params_to_read(self) -> list[int]:

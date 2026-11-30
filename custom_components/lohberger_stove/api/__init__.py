@@ -8,6 +8,7 @@ Exception hierarchy:
     LohbergerStoveApiClientError (base)
     └── LohbergerStoveApiClientCommunicationError (cannot listen, session failure)
         └── LohbergerStoveConnectionClosedError (stove hung up mid-session)
+    └── LohbergerStoveWriteNotAllowedError (write outside the fixed allowlist)
 
 Only the coordinator imports this package.
 """
@@ -16,6 +17,7 @@ from .exceptions import (
     LohbergerStoveApiClientCommunicationError,
     LohbergerStoveApiClientError,
     LohbergerStoveConnectionClosedError,
+    LohbergerStoveWriteNotAllowedError,
 )
 from .server import LohbergerStoveServer, LohbergerStoveSessionResult
 
@@ -25,4 +27,5 @@ __all__ = [
     "LohbergerStoveConnectionClosedError",
     "LohbergerStoveServer",
     "LohbergerStoveSessionResult",
+    "LohbergerStoveWriteNotAllowedError",
 ]

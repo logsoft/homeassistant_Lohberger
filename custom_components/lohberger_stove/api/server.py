@@ -21,10 +21,14 @@ import re
 from typing import TYPE_CHECKING
 
 from custom_components.lohberger_stove.const import LOGGER
-from custom_components.lohberger_stove.utils.datapoints import RawValue, parse_raw_value
+from custom_components.lohberger_stove.utils.datapoints import RawValue, is_write_allowed, parse_raw_value
 
 from .connection import LohbergerStoveConnection
-from .exceptions import LohbergerStoveApiClientCommunicationError, LohbergerStoveConnectionClosedError
+from .exceptions import (
+    LohbergerStoveApiClientCommunicationError,
+    LohbergerStoveConnectionClosedError,
+    LohbergerStoveWriteNotAllowedError,
+)
 
 if TYPE_CHECKING:
     from asyncio import StreamReader, StreamWriter
@@ -92,7 +96,15 @@ class LohbergerStoveServer:
         return dict(self._pending)
 
     def queue_write(self, param: int, value: int) -> None:
-        """Queue `SETPARAM<param>=<value>` for the next session; a newer write to the same parameter replaces it."""
+        """
+        Queue `SETPARAM<param>=<value>` for the next session; a newer write to the same parameter replaces it.
+
+        Raises:
+            LohbergerStoveWriteNotAllowedError: If the parameter is read-only or the value is outside its range.
+
+        """
+        if not is_write_allowed(param, value):
+            raise LohbergerStoveWriteNotAllowedError(f"SETPARAM{param}={value} is not allowed")
         self._pending[param] = value
 
     async def async_start(self) -> None:
