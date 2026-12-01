@@ -14,7 +14,7 @@ import asyncio
 import random
 
 VALUES: dict[int, int] = {
-    51: 5,  # Power setting, 1-10
+    51: 5,  # Power setting, 5-10
     4096: 1,  # On/off
     4101: 262,  # Boiler temperature, quarter degrees (65.5 °C)
     4102: 1800,  # Flame temperature

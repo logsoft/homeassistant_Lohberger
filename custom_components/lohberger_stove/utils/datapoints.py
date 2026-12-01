@@ -141,6 +141,8 @@ class Datapoint:
             raise DatapointError("invalid_range")
         if self.type is DatapointType.SELECT and not self.options:
             raise DatapointError("invalid_options")
+        if self.type is DatapointType.NUMBER and self.allowed_number_range() is None:
+            raise DatapointError("write_value_not_allowed")
         if not all(is_write_allowed(self.param, value) for value in self.write_values()):
             raise DatapointError("write_value_not_allowed")
 
@@ -171,13 +173,31 @@ class Datapoint:
             case DatapointType.SWITCH:
                 return [self.on_value, self.off_value]
             case DatapointType.NUMBER:
-                return [self.number_to_raw(self.min_value), self.number_to_raw(self.max_value)]
+                bounds = self.allowed_number_range()
+                return [] if bounds is None else [self.number_to_raw(bound) for bound in bounds]
             case DatapointType.SELECT:
                 return list(self.options)
             case DatapointType.BUTTON:
                 return [self.press_value]
             case _:
                 return []
+
+    def allowed_number_range(self) -> tuple[float, float] | None:
+        """
+        Return the part of the configured number range the write allowlist permits, in HA units.
+
+        A stored range wider than the allowlist keeps working and is narrowed to it.
+
+        Returns:
+            The lowest and highest value that may be set, or None when no range of values is left.
+
+        """
+        limits = WRITABLE_PARAMS.get(self.param)
+        if limits is None or self.scale == 0:
+            return None
+        low, high = sorted(limit / self.scale for limit in limits)
+        low, high = max(self.min_value, low), min(self.max_value, high)
+        return (low, high) if low < high else None
 
     def to_dict(self) -> dict[str, Any]:
         """

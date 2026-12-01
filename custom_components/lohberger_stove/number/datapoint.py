@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 class LohbergerStoveDatapointNumber(NumberEntity, LohbergerStoveDatapointEntity):
     """
-    Set a parameter to a number within the configured range.
+    Set a parameter to a number within the configured range, narrowed to what the write allowlist permits.
 
     The value is multiplied by the scale and rounded before it is sent, and queued until the next stove session.
     """
@@ -23,8 +23,10 @@ class LohbergerStoveDatapointNumber(NumberEntity, LohbergerStoveDatapointEntity)
     def __init__(self, coordinator: LohbergerStoveDataUpdateCoordinator, datapoint: Datapoint) -> None:
         """Initialize the number from its datapoint."""
         super().__init__(coordinator, datapoint)
-        self._attr_native_min_value = datapoint.min_value
-        self._attr_native_max_value = datapoint.max_value
+        self._attr_native_min_value, self._attr_native_max_value = datapoint.allowed_number_range() or (
+            datapoint.min_value,
+            datapoint.max_value,
+        )
         self._attr_native_step = datapoint.step
         self._attr_native_unit_of_measurement = datapoint.unit
         self._attr_device_class = to_enum(NumberDeviceClass, datapoint.device_class)

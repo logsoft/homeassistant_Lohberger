@@ -48,7 +48,10 @@ async def test_session_updates_entities(hass: HomeAssistant, init_integration: M
     # 8000 is neither its on (7000) nor its off (6000) value.
     assert hass.states.get(f"binary_sensor.{PREFIX}_rostcmdzu").state == STATE_UNKNOWN
     assert hass.states.get(f"switch.{PREFIX}_power").state == STATE_OFF
-    assert hass.states.get(f"number.{PREFIX}_power_setting").state == "4.0"
+    power_setting = hass.states.get(f"number.{PREFIX}_power_setting")
+    assert power_setting.state == "6.0"
+    # Stored as 1-10; only the allowed 5-10 is offered.
+    assert (power_setting.attributes["min"], power_setting.attributes["max"]) == (5, 10)
     assert hass.states.get(f"select.{PREFIX}_mode").state == "Eco"
     assert stove.received.count("GETPARAM4113") == 1
 
