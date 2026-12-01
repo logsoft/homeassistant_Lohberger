@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2-beta.6](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.5...v0.1.2-beta.6) (2026-12-01)
+
+
+### 🎉 What's new
+
+* **switch:** switch the weekdays of each schedule slot ([#18](https://github.com/logsoft/homeassistant_Lohberger/issues/18)) ([176850e](https://github.com/logsoft/homeassistant_Lohberger/commit/176850e2011e134bbd9f994d60900c44178001b4))
+
 ## [0.1.2-beta.5](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.4...v0.1.2-beta.5) (2026-12-01)
 
 
