@@ -2,8 +2,8 @@
 The stove's heating schedule: six slots read with `GETPARAM2,<slot>`.
 
 A reply is `start_hour,start_minute,end_hour,end_minute,days,mode`, e.g. `7,23,9,30,123,3`. Hours of 255 or a days
-value of 0 mean the slot is unused. `days` is a bitmask with one bit per weekday; which bit is which day is not known
-yet, so it is shown as bits. The meaning of `mode` (seen: 3 and 255) is unknown too.
+value of 0 mean the slot is unused. `days` is a bitmask with one bit per weekday, bit 0 for Monday. The meaning of
+`mode` (seen: 3 and 255) is unknown.
 """
 
 from dataclasses import dataclass
@@ -11,6 +11,7 @@ from dataclasses import dataclass
 SCHEDULE_PARAM = 2
 SCHEDULE_SLOTS = 6
 UNUSED = 255
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,8 +31,13 @@ class ScheduleSlot:
 
     @property
     def days(self) -> str:
-        """The days bitmask as seven 0/1 characters, bit 0 first."""
+        """The days bitmask as seven 0/1 characters, Monday first."""
         return "".join("1" if self.days_mask >> bit & 1 else "0" for bit in range(7))
+
+    @property
+    def weekdays(self) -> list[str]:
+        """The days the slot applies to, as `mon` to `sun`."""
+        return [day for bit, day in enumerate(WEEKDAYS) if self.days_mask >> bit & 1]
 
 
 def schedule_command(slot: int) -> str:

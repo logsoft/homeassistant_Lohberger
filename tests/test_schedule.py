@@ -7,12 +7,13 @@ from custom_components.lohberger_stove.utils.schedule import parse_schedule_slot
 
 @pytest.mark.unit
 def test_active_slot() -> None:
-    """A recorded slot: times, the days as bits (bit 0 first) and the unknown last field."""
+    """A recorded slot: times, the days as bits (bit 0 = Monday) and the unknown last field."""
     slot = parse_schedule_slot("7,23,9,30,123,3")
 
     assert slot is not None
     assert (slot.start, slot.end, slot.days_mask, slot.mode) == ("07:23", "09:30", 123, 3)
     assert slot.days == "1101111"
+    assert slot.weekdays == ["mon", "tue", "thu", "fri", "sat", "sun"]
     assert slot.active
 
 

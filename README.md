@@ -104,20 +104,21 @@ changes through the stove's panel or app) and shown as the sensors
 **Schedule slot 1** to **Schedule slot 6**, read-only:
 
 - The state is the time range, e.g. `07:23–09:30`, or `off` for an unused slot.
-- The attributes hold `start`, `end`, `days`, `days_mask` and `mode`.
-- It is not known yet which bit of the days bitmask is which weekday, so `days` lists the bits in order, bit 0 first:
-  `1101111` means every bit but bit 2. The meaning of `mode` (seen: `3` and `255`) is unknown too.
+- The attributes hold `start`, `end`, `weekdays`, `days`, `days_mask` and `mode`.
+- `weekdays` lists the days the slot applies to, `mon` to `sun`. `days` shows the same as bits, bit 0 for Monday:
+  `1101111` means every day but Wednesday. The meaning of `mode` (seen: `3` and `255`) is unknown.
 
-To see the schedule as one table, add a **Markdown** card to a dashboard with this content:
+The integration cannot put a card on your dashboard by itself. To see the schedule as one table, open a dashboard,
+choose **Edit dashboard** → **Add card** → **Manual**, and paste:
 
 ```yaml
 type: markdown
 title: Heating schedule
 content: |
-  | Slot | Time | Days (bit 0 first) |
-  | :-: | :-: | :-: |
+  | Slot | Time | Days |
+  | :-: | :-: | :-- |
   {%- for e in integration_entities("lohberger_stove") | select("search", "schedule_slot_\d$") | sort %}
-  | {{ loop.index }} | {{ states(e) }} | {{ state_attr(e, "days") or "" }} |
+  | {{ loop.index }} | {{ states(e) }} | {{ (state_attr(e, "weekdays") or []) | map("title") | join(", ") }} |
   {%- endfor %}
 ```
 
