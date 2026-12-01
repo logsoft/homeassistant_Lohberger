@@ -16,6 +16,7 @@ from .const import DOMAIN
 from .coordinator import LohbergerStoveDataUpdateCoordinator, untested_firmware_issue_id
 from .data import LohbergerStoveData
 from .sensor.diagnostic import DIAGNOSTIC_KEYS
+from .sensor.schedule import SCHEDULE_KEYS
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -74,7 +75,7 @@ def _async_remove_stale_entities(
 ) -> None:
     """Remove entities whose datapoint was deleted, or whose type changed, in the options."""
     expected = {(dp.type.platform.value, f"{entry.entry_id}_{dp.id}") for dp in coordinator.datapoints}
-    expected |= {(Platform.SENSOR.value, f"{entry.entry_id}_{key}") for key in DIAGNOSTIC_KEYS}
+    expected |= {(Platform.SENSOR.value, f"{entry.entry_id}_{key}") for key in (*DIAGNOSTIC_KEYS, *SCHEDULE_KEYS)}
     registry = er.async_get(hass)
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         if (entity.domain, entity.unique_id) not in expected:

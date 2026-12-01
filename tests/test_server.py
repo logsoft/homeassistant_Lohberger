@@ -20,7 +20,13 @@ PARAMS = [4101, 4100, 4105, 4113, 4113, 4096]
 class Harness:
     """A server on a free port that collects its session results."""
 
-    def __init__(self, port: int, make_stove: Callable[..., Any], params: list[int] | None = None) -> None:
+    def __init__(
+        self,
+        port: int,
+        make_stove: Callable[..., Any],
+        params: list[int] | None = None,
+        schedule_interval: float = 600,
+    ) -> None:
         """Create the server without starting it."""
         self.port = port
         self._make_stove = make_stove
@@ -33,6 +39,7 @@ class Harness:
             read_timeout=0.3,
             command_delay=0,
             session_timeout=10,
+            schedule_interval=schedule_interval,
         )
 
     def stove(self, **overrides: bytes) -> Any:
@@ -74,11 +81,14 @@ async def test_session_reads_every_param_once(harness: Harness) -> None:
         "GETPARAM4105",
         "GETPARAM4113",
         "GETPARAM4096",
+        *(f"GETPARAM2,{slot}" for slot in range(6)),
         "BYE",
     ]
     (result,) = harness.results
     assert result.version == "LHBGR,UI,HW4.0.0,SW2.0.96"
     assert result.values == {4101: 262, 4100: 0, 4105: 7000, 4113: 8000, 4096: 0}
+    assert result.schedule[0] == "7,23,9,30,123,3"
+    assert result.schedule[5] == "255,255,255,255,0,255"
     assert result.errors == 0
     assert result.complete
 
@@ -167,6 +177,59 @@ async def test_queued_write_is_sent_and_cleared(harness: Harness) -> None:
     assert harness.results[0].written == {4096: 1}
     assert harness.results[0].values[4096] == 1
     assert harness.server.pending_writes == {}
+
+
+def schedule_reads(stove: Any) -> list[str]:
+    """
+    Return the schedule commands a fake stove received.
+
+    Returns:
+        The `GETPARAM2,<slot>` commands in order.
+
+    """
+    return [command for command in stove.received if command.startswith("GETPARAM2,")]
+
+
+async def test_schedule_is_read_less_often(harness: Harness) -> None:
+    """The schedule is read in the first session, then not again until the schedule interval has passed."""
+    first = harness.stove()
+    await first.session()
+    second = harness.stove()
+    await second.session()
+    await asyncio.sleep(0.05)
+
+    assert len(schedule_reads(first)) == 6
+    assert schedule_reads(second) == []
+    assert "GETPARAM4101" in second.received
+    assert harness.results[1].schedule == {}
+
+
+async def test_schedule_is_read_again_after_the_interval(port: int, make_stove: Callable[..., Any]) -> None:
+    """Once the interval has passed, the next session reads the schedule again."""
+    harness = Harness(port, make_stove, schedule_interval=0)
+    await harness.server.async_start()
+    try:
+        first, second = harness.stove(), harness.stove()
+        await first.session()
+        await second.session()
+    finally:
+        await harness.server.async_stop()
+
+    assert len(schedule_reads(first)) == len(schedule_reads(second)) == 6
+
+
+async def test_incomplete_schedule_is_retried(harness: Harness) -> None:
+    """A slot without a reply makes the next session read the whole schedule again."""
+    first = harness.stove()
+    del first.replies["GETPARAM2,3"]
+    await first.session()
+    second = harness.stove()
+    await second.session()
+    await asyncio.sleep(0.05)
+
+    assert 3 not in harness.results[0].schedule
+    assert len(schedule_reads(second)) == 6
+    assert harness.results[1].schedule[3] == "2,0,4,30,127,3"
 
 
 async def test_untested_firmware_gets_no_writes(harness: Harness) -> None:

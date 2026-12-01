@@ -96,6 +96,32 @@ list is fixed in the code and cannot be changed in the options: a switch, number
 accepted for these two parameters and only with values in their range, and every write is checked again before it is
 queued.
 
+## Heating schedule
+
+The stove keeps a heating schedule of six time slots. They are read once a minute instead of in every session (it only
+changes through the stove's panel or app) and shown as the sensors
+**Schedule slot 1** to **Schedule slot 6**, read-only:
+
+- The state is the time range, e.g. `07:23–09:30`, or `off` for an unused slot.
+- The attributes hold `start`, `end`, `days`, `days_mask` and `mode`.
+- It is not known yet which bit of the days bitmask is which weekday, so `days` lists the bits in order, bit 0 first:
+  `1101111` means every bit but bit 2. The meaning of `mode` (seen: `3` and `255`) is unknown too.
+
+To see the schedule as one table, add a **Markdown** card to a dashboard with this content:
+
+```yaml
+type: markdown
+title: Heating schedule
+content: |
+  | Slot | Time | Days (bit 0 first) |
+  | :-: | :-: | :-: |
+  {%- for e in integration_entities("lohberger_stove") | select("search", "schedule_slot_\d$") | sort %}
+  | {{ loop.index }} | {{ states(e) }} | {{ state_attr(e, "days") or "" }} |
+  {%- endfor %}
+```
+
+The card finds the slots through the integration, so it works whatever the entities are called.
+
 ## Connection handling
 
 - The stove answers each command with one bare value and no terminator. A reply is everything that arrives until the

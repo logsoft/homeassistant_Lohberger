@@ -25,11 +25,13 @@ from custom_components.lohberger_stove.const import (
     DEFAULT_READ_TIMEOUT,
     DOMAIN,
     LOGGER,
+    SCHEDULE_INTERVAL,
     SESSION_TIMEOUT,
     TESTED_FIRMWARE,
 )
 from custom_components.lohberger_stove.utils.datapoints import Datapoint, RawValue, load_datapoints
 from custom_components.lohberger_stove.utils.firmware import parse_firmware
+from custom_components.lohberger_stove.utils.schedule import ScheduleSlot, parse_schedule_slot
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
@@ -61,6 +63,7 @@ class LohbergerStoveState:
     """Everything entities read: raw values by parameter plus session bookkeeping."""
 
     values: dict[int, RawValue] = field(default_factory=dict)
+    schedule: dict[int, ScheduleSlot] = field(default_factory=dict)
     pending: dict[int, int] = field(default_factory=dict)
     version: str | None = None
     last_seen: datetime | None = None
@@ -98,6 +101,7 @@ class LohbergerStoveDataUpdateCoordinator(DataUpdateCoordinator[LohbergerStoveSt
             read_timeout=float(options.get(CONF_READ_TIMEOUT, DEFAULT_READ_TIMEOUT)),
             command_delay=options.get(CONF_COMMAND_DELAY, DEFAULT_COMMAND_DELAY) / 1000,
             session_timeout=SESSION_TIMEOUT,
+            schedule_interval=SCHEDULE_INTERVAL,
         )
 
     async def async_start(self) -> None:
@@ -171,11 +175,16 @@ class LohbergerStoveDataUpdateCoordinator(DataUpdateCoordinator[LohbergerStoveSt
         values = {**self.data.values, **result.values}
         # A write the stove acknowledged holds until the next read says otherwise.
         values |= {param: value for param, value in result.written.items() if param not in result.values}
+        schedule = dict(self.data.schedule)
+        for slot, reply in result.schedule.items():
+            if (parsed := parse_schedule_slot(reply)) is not None:
+                schedule[slot] = parsed
         if result.version and result.version != self.data.version:
             self._update_firmware(result.version)
         self.async_set_updated_data(
             LohbergerStoveState(
                 values=values,
+                schedule=schedule,
                 pending=self.server.pending_writes,
                 version=result.version or self.data.version,
                 last_seen=dt_util.utcnow(),

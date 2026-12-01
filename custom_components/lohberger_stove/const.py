@@ -33,5 +33,8 @@ WRITABLE_PARAMS: dict[int, tuple[int, int]] = {
 # repair warning, and no write is sent to it.
 TESTED_FIRMWARE: frozenset[str] = frozenset({"2.0.96"})
 
+# The heating schedule changes only through the stove's panel or app, so it is read at most this often (seconds).
+SCHEDULE_INTERVAL = 60.0
+
 # Hard limit for one whole session, so a stuck connection can never block the next one.
 SESSION_TIMEOUT = 120.0
