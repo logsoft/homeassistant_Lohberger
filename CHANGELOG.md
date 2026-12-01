@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.2-beta.2](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.1...v0.1.2-beta.2) (2026-12-01)
+
+
+### 🎉 What's new
+
+* check the stove firmware and block writes on untested firmware ([#10](https://github.com/logsoft/homeassistant_Lohberger/issues/10)) ([f6083f3](https://github.com/logsoft/homeassistant_Lohberger/commit/f6083f3e608207285ed96d91a725a29e7f7d1c1a))
+* **sensor:** show the heating schedule ([#8](https://github.com/logsoft/homeassistant_Lohberger/issues/8)) ([2020b44](https://github.com/logsoft/homeassistant_Lohberger/commit/2020b445468cd7a0b6f56e9875b5803ab6285866))
+
+
+### 🐛 Fixed
+
+* **api:** read stove replies without a terminator ([#6](https://github.com/logsoft/homeassistant_Lohberger/issues/6)) ([6b76574](https://github.com/logsoft/homeassistant_Lohberger/commit/6b765744dd3a544f692c9620a4ab309f1e0ad494))
+
 ## [0.1.2-beta.1](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.1...v0.1.2-beta.1) (2026-11-30)
 
 
