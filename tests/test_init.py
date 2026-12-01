@@ -3,13 +3,15 @@
 import asyncio
 from typing import Any
 
+import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lohberger_stove.const import CONF_DATAPOINTS, DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 
 PREFIX = "lohberger_pellet_stove"
 
@@ -59,7 +61,8 @@ async def test_device_gets_firmware_version(hass: HomeAssistant, init_integratio
         (DOMAIN, init_integration.entry_id), init_integration.entry_id
     )
     assert device is not None
-    assert device.sw_version == "STOVE V1.23"
+    assert device.sw_version == "2.0.96"
+    assert device.hw_version == "4.0.0"
 
 
 async def test_writes_are_queued_until_next_session(
@@ -112,6 +115,36 @@ async def test_select_and_button_write_allowed_params(
 
     assert stove.received[1:3] == ["SETPARAM51=8", "SETPARAM4096=1"]
     assert hass.states.get(f"select.{PREFIX}_mode").state == "Comfort"
+
+
+async def test_untested_firmware_warns_and_blocks_writes(
+    hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any
+) -> None:
+    """Other firmware raises a repair warning and refuses writes; values are still read."""
+    stove.replies["VERSION"] = b"LHBGR,UI,HW4.0.0,SW9.9.9"
+    await run_session(hass, init_integration, stove)
+
+    issue_id = f"untested_firmware_{init_integration.entry_id}"
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.translation_placeholders == {"firmware": "LHBGR,UI,HW4.0.0,SW9.9.9", "tested": "2.0.96"}
+    assert hass.states.get(f"sensor.{PREFIX}_tempkessel").state == "65.5"
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call("switch", "turn_on", {ATTR_ENTITY_ID: f"switch.{PREFIX}_power"}, blocking=True)
+
+    stove.replies["VERSION"] = b"LHBGR,UI,HW4.0.0,SW2.0.96"
+    await run_session(hass, init_integration, stove)
+
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_tested_firmware_raises_no_warning(
+    hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any
+) -> None:
+    """The recorded firmware gets no repair warning."""
+    await run_session(hass, init_integration, stove)
+
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"untested_firmware_{init_integration.entry_id}") is None
 
 
 async def test_unload_releases_the_port(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:

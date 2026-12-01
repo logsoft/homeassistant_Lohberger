@@ -77,7 +77,7 @@ async def test_session_reads_every_param_once(harness: Harness) -> None:
         "BYE",
     ]
     (result,) = harness.results
-    assert result.version == "STOVE V1.23"
+    assert result.version == "LHBGR,UI,HW4.0.0,SW2.0.96"
     assert result.values == {4101: 262, 4100: 0, 4105: 7000, 4113: 8000, 4096: 0}
     assert result.errors == 0
     assert result.complete
@@ -167,6 +167,19 @@ async def test_queued_write_is_sent_and_cleared(harness: Harness) -> None:
     assert harness.results[0].written == {4096: 1}
     assert harness.results[0].values[4096] == 1
     assert harness.server.pending_writes == {}
+
+
+async def test_untested_firmware_gets_no_writes(harness: Harness) -> None:
+    """On firmware the protocol was not checked against, queued writes are dropped instead of sent."""
+    harness.server.queue_write(4096, 1)
+    stove = harness.stove(VERSION=b"LHBGR,UI,HW4.0.0,SW9.9.9")
+    await stove.session()
+    await asyncio.sleep(0.05)
+
+    assert not [command for command in stove.received if command.startswith("SETPARAM")]
+    assert harness.results[0].blocked_writes == {4096: 1}
+    assert harness.server.pending_writes == {}
+    assert harness.results[0].values[4105] == 7000
 
 
 async def test_rejected_write_stays_queued(harness: Harness) -> None:

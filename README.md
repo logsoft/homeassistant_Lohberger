@@ -27,7 +27,8 @@ reads every configured datapoint (`GETPARAM<n>`) and sends any queued writes (`S
 The used params are reverse engineered!
 Every param with only a number is still unknown!
 
-This integration is only tested with Firmware xxxx
+This integration is only tested with stove firmware `SW2.0.96` (hardware `HW4.0.0`). On any other firmware Home
+Assistant shows a repair warning and blocks every write; reading values keeps working.
 
 ## Features
 
