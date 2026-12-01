@@ -274,6 +274,64 @@
           }
         }
       }
+    },
+    "switch": {
+      "schedule_slot_mon": {
+        "name": "Schedule slot {slot} Monday",
+        "state_attributes": {
+          "pending_write": {
+            "name": "Pending write"
+          }
+        }
+      },
+      "schedule_slot_tue": {
+        "name": "Schedule slot {slot} Tuesday",
+        "state_attributes": {
+          "pending_write": {
+            "name": "Pending write"
+          }
+        }
+      },
+      "schedule_slot_wed": {
+        "name": "Schedule slot {slot} Wednesday",
+        "state_attributes": {
+          "pending_write": {
+            "name": "Pending write"
+          }
+        }
+      },
+      "schedule_slot_thu": {
+        "name": "Schedule slot {slot} Thursday",
+        "state_attributes": {
+          "pending_write": {
+            "name": "Pending write"
+          }
+        }
+      },
+      "schedule_slot_fri": {
+        "name": "Schedule slot {slot} Friday",
+        "state_attributes": {
+          "pending_write": {
+            "name": "Pending write"
+          }
+        }
+      },
+      "schedule_slot_sat": {
+        "name": "Schedule slot {slot} Saturday",
+        "state_attributes": {
+          "pending_write": {
+            "name": "Pending write"
+          }
+        }
+      },
+      "schedule_slot_sun": {
+        "name": "Schedule slot {slot} Sunday",
+        "state_attributes": {
+          "pending_write": {
+            "name": "Pending write"
+          }
+        }
+      }
     }
   },
   "exceptions": {
