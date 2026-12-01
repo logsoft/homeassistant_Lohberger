@@ -32,22 +32,24 @@ class LohbergerStoveScheduleSensor(SensorEntity, LohbergerStoveEntity):
     @property
     def native_value(self) -> str | None:
         """Return the slot's time range, or `off`."""
-        slot = self.coordinator.data.schedule.get(self._slot)
+        slot = self.coordinator.schedule_slot(self._slot)
         if slot is None:
             return None
         return f"{slot.start}–{slot.end}" if slot.active else STATE_OFF
 
     @property
-    def extra_state_attributes(self) -> dict[str, str | int | list[str] | None]:
-        """Expose start, end, the weekdays, the days bits and the raw fields."""
-        slot = self.coordinator.data.schedule.get(self._slot)
+    def extra_state_attributes(self) -> dict[str, str | int | bool | list[str] | None]:
+        """Expose start, end, the weekdays, the days bits, the raw fields and whether a change is still queued."""
+        slot = self.coordinator.schedule_slot(self._slot)
         if slot is None:
             return {}
+        times = self.coordinator.slot_times(self._slot)
         return {
-            "start": slot.start,
-            "end": slot.end,
+            "start": None if times is None else times[0].strftime("%H:%M"),
+            "end": None if times is None else times[1].strftime("%H:%M"),
             "weekdays": slot.weekdays,
             "days": slot.days,
             "days_mask": slot.days_mask,
             "mode": slot.mode,
+            "pending_write": self._slot in self.coordinator.data.pending_schedule,
         }

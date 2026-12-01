@@ -13,13 +13,16 @@ import homeassistant.helpers.config_validation as cv
 from homeassistant.loader import async_get_loaded_integration
 
 from .const import DOMAIN
-from .coordinator import LohbergerStoveDataUpdateCoordinator, untested_firmware_issue_id
+from .coordinator import LohbergerStoveDataUpdateCoordinator, schedule_times_store, untested_firmware_issue_id
 from .data import LohbergerStoveData
 from .sensor.diagnostic import DIAGNOSTIC_KEYS
 from .sensor.schedule import SCHEDULE_KEYS
+from .service_actions import async_setup_services
+from .time.schedule import SCHEDULE_TIME_KEYS
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.typing import ConfigType
 
     from .data import LohbergerStoveConfigEntry
 
@@ -30,9 +33,16 @@ PLATFORMS: list[Platform] = [
     Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
+    Platform.TIME,
 ]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the actions, which exist even while no stove is set up."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(
@@ -64,8 +74,9 @@ async def async_remove_entry(
     hass: HomeAssistant,
     entry: LohbergerStoveConfigEntry,
 ) -> None:
-    """Drop the entry's untested-firmware warning together with the entry."""
+    """Drop the entry's untested-firmware warning and its kept schedule times together with the entry."""
     ir.async_delete_issue(hass, DOMAIN, untested_firmware_issue_id(entry.entry_id))
+    await schedule_times_store(hass, entry.entry_id).async_remove()
 
 
 def _async_remove_stale_entities(
@@ -76,6 +87,7 @@ def _async_remove_stale_entities(
     """Remove entities whose datapoint was deleted, or whose type changed, in the options."""
     expected = {(dp.type.platform.value, f"{entry.entry_id}_{dp.id}") for dp in coordinator.datapoints}
     expected |= {(Platform.SENSOR.value, f"{entry.entry_id}_{key}") for key in (*DIAGNOSTIC_KEYS, *SCHEDULE_KEYS)}
+    expected |= {(Platform.TIME.value, f"{entry.entry_id}_{key}") for key in SCHEDULE_TIME_KEYS}
     registry = er.async_get(hass)
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         if (entity.domain, entity.unique_id) not in expected:

@@ -38,6 +38,7 @@ Assistant shows a repair warning and blocks every write; reading values keeps wo
 - **Read and write.** Sensor and binary sensor read values. Switch, number, select and button also write to the stove.
 - **Scaling without templates.** Each datapoint has a divisor and a number of decimals. For example, temperatures are
   reported in quarter degrees, so their divisor is 4.
+- **Heating schedule:** read the six slots, show them as a table and change them from Home Assistant.
 - **Diagnostics:** last contact, firmware version, communication errors and pending writes.
 
 ## Installation
@@ -85,7 +86,7 @@ stays queued and is retried at the session after that.
 
 ### What can be written
 
-For safety, only two parameters can ever be written to the stove:
+For safety, only two parameters, and the heating schedule, can ever be written to the stove:
 
 | Parameter | Meaning       | Allowed raw values |
 | --------- | ------------- | ------------------ |
@@ -97,11 +98,13 @@ list is fixed in the code and cannot be changed in the options: a switch, number
 accepted for these two parameters and only with values in their range, and every write is checked again before it is
 queued. A power-setting number configured with a wider range keeps working and only offers 5–10.
 
+The heating schedule is written with its own command; see [Changing the schedule](#changing-the-schedule).
+
 ## Heating schedule
 
 The stove keeps a heating schedule of six time slots. They are read once a minute instead of in every session (it only
 changes through the stove's panel or app) and shown as the sensors
-**Schedule slot 1** to **Schedule slot 6**, read-only:
+**Schedule slot 1** to **Schedule slot 6**:
 
 - The state is the time range, e.g. `07:23–09:30`, or `off` for an unused slot.
 - The attributes hold `start`, `end`, `weekdays`, `days`, `days_mask` and `mode`.
@@ -123,6 +126,33 @@ content: |
 ```
 
 The card finds the slots through the integration, so it works whatever the entities are called.
+
+### Changing the schedule
+
+- **Start and end:** every slot has the time entities **Schedule slot 1 start**, **Schedule slot 1 end** and so on.
+  Set them on a dashboard like any other time. A slot that never had times shows none; set it up with the action
+  below.
+- **Weekdays, unused slots, automations:** the action **Set schedule slot** (`lohberger_stove.set_schedule_slot`)
+  changes start, end and weekdays together. Fields you leave out keep their current value.
+- **Turning a slot off:** deselect every weekday (`weekdays: []`), the way the stove's own app does it. The times stay
+  as they were, also across restarts, even if the stove itself forgets them: select a weekday again and the slot is
+  back with its times. **Clear slot** turns the slot off and drops the times as well.
+
+```yaml
+action: lohberger_stove.set_schedule_slot
+data:
+  device_id: <your stove>
+  slot: 5
+  start: "06:00"
+  end: "08:00"
+  weekdays: [sat, sun]
+```
+
+Like every write, a change is queued and sent the next time the stove connects; until then the slot shows the new
+value with `pending_write: true`. That session reads the schedule back, so the sensors show what the stove stored.
+Only the changed slot is written, and the unknown `mode` field is sent back as it was read. A slot needs a start, an
+end later than the start, and at least one weekday, unless it is being turned off; anything else is refused before it
+is queued.
 
 ## Connection handling
 

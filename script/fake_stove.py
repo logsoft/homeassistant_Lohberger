@@ -6,7 +6,7 @@ Usage:
     script/fake_stove.py [--host 127.0.0.1] [--port 50505] [--every 0]
 
 With --every N it reconnects every N seconds, the way the real stove does. Every GETPARAM gets a plausible value;
-SETPARAM is acknowledged with OK and remembered, so the next GETPARAM of that parameter returns the written value.
+SETPARAM and SETTIMES2 are acknowledged with OK and remembered, so the next read returns the written value.
 """
 
 import argparse
@@ -48,6 +48,11 @@ def reply_for(command: str) -> bytes:
     if command.startswith("SETPARAM"):
         param, _, value = command.removeprefix("SETPARAM").partition("=")
         VALUES[int(param)] = int(value)
+        return b"OK"
+    if command.startswith("SETTIMES2,"):
+        slot, _, fields = command.removeprefix("SETTIMES2,").partition(",")
+        *_, days, mode = fields.split(",")
+        SCHEDULE[slot] = fields.encode() if days != "0" else f"255,255,255,255,0,{mode}".encode()
         return b"OK"
     if command.startswith("GETPARAM2,"):
         return SCHEDULE.get(command.removeprefix("GETPARAM2,"), b"255,255,255,255,0,255")

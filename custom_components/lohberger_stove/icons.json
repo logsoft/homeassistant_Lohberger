@@ -16,6 +16,19 @@
       "schedule_slot": {
         "default": "mdi:calendar-clock"
       }
+    },
+    "time": {
+      "schedule_slot_start": {
+        "default": "mdi:clock-start"
+      },
+      "schedule_slot_end": {
+        "default": "mdi:clock-end"
+      }
+    }
+  },
+  "services": {
+    "set_schedule_slot": {
+      "service": "mdi:calendar-edit"
     }
   }
 }
