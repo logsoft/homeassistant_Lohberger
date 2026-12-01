@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2-beta.3](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.2...v0.1.2-beta.3) (2026-12-01)
+
+
+### 🎉 What's new
+
+* treat stove firmware 2.0.99 as tested ([#11](https://github.com/logsoft/homeassistant_Lohberger/issues/11)) ([24481ae](https://github.com/logsoft/homeassistant_Lohberger/commit/24481aeeedc80758868c8e4539ac2d31e0cc5930))
+
 ## [0.1.2-beta.2](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.1...v0.1.2-beta.2) (2026-12-01)
 
 
