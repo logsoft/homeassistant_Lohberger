@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2-beta.4](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.3...v0.1.2-beta.4) (2026-12-01)
+
+
+### 🎉 What's new
+
+* **number:** limit the power setting to 5-10 ([#13](https://github.com/logsoft/homeassistant_Lohberger/issues/13)) ([5d2eadf](https://github.com/logsoft/homeassistant_Lohberger/commit/5d2eadfb16e7717096f2e7e0ae1b4a3bf12ab3b3))
+* **sensor:** name the weekdays of each schedule slot ([#14](https://github.com/logsoft/homeassistant_Lohberger/issues/14)) ([a6f170e](https://github.com/logsoft/homeassistant_Lohberger/commit/a6f170e9eb241855b25b49d3be24b19f0fe30581))
+
 ## [0.1.2-beta.3](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.2...v0.1.2-beta.3) (2026-12-01)
 
 
