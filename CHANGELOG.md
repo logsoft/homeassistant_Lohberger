@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2-beta.5](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.4...v0.1.2-beta.5) (2026-12-01)
+
+
+### 🎉 What's new
+
+* edit the heating schedule from Home Assistant ([#16](https://github.com/logsoft/homeassistant_Lohberger/issues/16)) ([1951760](https://github.com/logsoft/homeassistant_Lohberger/commit/1951760df12a11d21caf9c16b21d97522273076d))
+
 ## [0.1.2-beta.4](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.3...v0.1.2-beta.4) (2026-12-01)
 
 
