@@ -103,13 +103,16 @@ class FakeStove:
         self.replies: dict[str, bytes | Callable[[], bytes]] = replies or {}
         self.received: list[str] = []
 
-    async def session(self, *, split: bool = False, hang_up_after: int | None = None) -> None:
+    async def session(
+        self, *, split: bool = False, hang_up_after: int | None = None, slow: dict[str, float] | None = None
+    ) -> None:
         """
         Run one session until the server says BYE or closes the connection.
 
         Args:
             split: Send every reply in two TCP writes, to test reply framing.
             hang_up_after: Close the connection after this many commands.
+            slow: Seconds to wait before answering these commands.
 
         """
         reader, writer = await asyncio.open_connection(HOST, self.port)
@@ -126,11 +129,13 @@ class FakeStove:
                 if callable(reply):
                     reply = reply()
                 if command == "BYE":
-                    writer.write(b"BYE;")
+                    writer.write(b"BYE")
                     await writer.drain()
                     return
                 if reply is None:
                     continue
+                if slow and command in slow:
+                    await asyncio.sleep(slow[command])
                 if split and len(reply) > 1:
                     writer.write(reply[:1])
                     await writer.drain()
@@ -145,13 +150,13 @@ class FakeStove:
 
 
 DEFAULT_REPLIES: dict[str, bytes | Callable[[], bytes]] = {
-    "VERSION": b"STOVE V1.23;",
-    "GETPARAM4101": b"262;",
-    "GETPARAM4100": b"0;",
-    "GETPARAM4105": b"7000;",
-    "GETPARAM4113": b"8000;",
-    "GETPARAM4096": b"0;",
-    "GETPARAM51": b"4;",
+    "VERSION": b"STOVE V1.23",
+    "GETPARAM4101": b"262",
+    "GETPARAM4100": b"0",
+    "GETPARAM4105": b"7000",
+    "GETPARAM4113": b"8000",
+    "GETPARAM4096": b"0",
+    "GETPARAM51": b"4",
 }
 
 

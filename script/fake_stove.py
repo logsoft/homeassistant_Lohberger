@@ -29,22 +29,22 @@ def reply_for(command: str) -> bytes:
     Answer one command.
 
     Returns:
-        The reply bytes, terminated with `;`.
+        The reply bytes; like the real stove, without a terminator.
 
     """
     if command == "VERSION":
-        return b"FAKE-STOVE V0.1;"
+        return b"FAKE-STOVE V0.1"
     if command == "BYE":
-        return b"BYE;"
+        return b"BYE"
     if command.startswith("SETPARAM"):
         param, _, value = command.removeprefix("SETPARAM").partition("=")
         VALUES[int(param)] = int(value)
-        return b"OK;"
+        return b"OK"
     if command.startswith("GETPARAM"):
         param = int(command.removeprefix("GETPARAM"))
         value = VALUES.get(param, random.randint(0, 100))
-        return f"{value};".encode()
-    return b"ERR;"
+        return str(value).encode()
+    return b"ERR"
 
 
 async def session(host: str, port: int) -> None:

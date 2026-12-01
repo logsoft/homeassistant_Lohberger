@@ -80,10 +80,10 @@ async def test_writes_are_queued_until_next_session(
 
     stove.received.clear()
     stove.replies |= {
-        "SETPARAM4096=1": b"OK;",
-        "SETPARAM51=7": b"OK;",
-        "GETPARAM4096": b"1;",
-        "GETPARAM51": b"7;",
+        "SETPARAM4096=1": b"OK",
+        "SETPARAM51=7": b"OK",
+        "GETPARAM4096": b"1",
+        "GETPARAM51": b"7",
     }
     await run_session(hass, init_integration, stove)
 
@@ -107,7 +107,7 @@ async def test_select_and_button_write_allowed_params(
     await hass.services.async_call("button", "press", {ATTR_ENTITY_ID: f"button.{PREFIX}_start"}, blocking=True)
 
     stove.received.clear()
-    stove.replies |= {"SETPARAM51=8": b"OK;", "SETPARAM4096=1": b"OK;", "GETPARAM51": b"8;"}
+    stove.replies |= {"SETPARAM51=8": b"OK", "SETPARAM4096=1": b"OK", "GETPARAM51": b"8"}
     await run_session(hass, init_integration, stove)
 
     assert stove.received[1:3] == ["SETPARAM51=8", "SETPARAM4096=1"]
