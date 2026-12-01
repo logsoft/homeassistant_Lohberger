@@ -150,7 +150,7 @@ class FakeStove:
 
 
 DEFAULT_REPLIES: dict[str, bytes | Callable[[], bytes]] = {
-    "VERSION": b"LHBGR,UI,HW4.0.0,SW2.0.96",
+    "VERSION": b"LHBGR,UI,HW4.0.0,SW2.0.99",
     "GETPARAM4101": b"262",
     "GETPARAM4100": b"0",
     "GETPARAM4105": b"7000",

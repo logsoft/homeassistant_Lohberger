@@ -77,7 +77,7 @@ async def test_device_gets_firmware_version(hass: HomeAssistant, init_integratio
         (DOMAIN, init_integration.entry_id), init_integration.entry_id
     )
     assert device is not None
-    assert device.sw_version == "2.0.96"
+    assert device.sw_version == "2.0.99"
     assert device.hw_version == "4.0.0"
 
 
@@ -143,12 +143,12 @@ async def test_untested_firmware_warns_and_blocks_writes(
     issue_id = f"untested_firmware_{init_integration.entry_id}"
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
     assert issue is not None
-    assert issue.translation_placeholders == {"firmware": "LHBGR,UI,HW4.0.0,SW9.9.9", "tested": "2.0.96"}
+    assert issue.translation_placeholders == {"firmware": "LHBGR,UI,HW4.0.0,SW9.9.9", "tested": "2.0.99"}
     assert hass.states.get(f"sensor.{PREFIX}_tempkessel").state == "65.5"
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call("switch", "turn_on", {ATTR_ENTITY_ID: f"switch.{PREFIX}_power"}, blocking=True)
 
-    stove.replies["VERSION"] = b"LHBGR,UI,HW4.0.0,SW2.0.96"
+    stove.replies["VERSION"] = b"LHBGR,UI,HW4.0.0,SW2.0.99"
     await run_session(hass, init_integration, stove)
 
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None

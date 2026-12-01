@@ -27,7 +27,7 @@ reads every configured datapoint (`GETPARAM<n>`) and sends any queued writes (`S
 The used params are reverse engineered!
 Every param with only a number is still unknown!
 
-This integration is only tested with stove firmware `SW2.0.96` (hardware `HW4.0.0`). On any other firmware Home
+This integration is only tested with stove firmware `SW2.0.99` (hardware `HW4.0.0`). On any other firmware Home
 Assistant shows a repair warning and blocks every write; reading values keeps working.
 
 ## Features
@@ -48,8 +48,9 @@ Assistant shows a repair warning and blocks every write; reading values keeps wo
 3. Add the integration **Lohberger Pellet Stove**. Keep the listen address `0.0.0.0` and the port `50505` unless you
    need something else.
 4. Point the stove at the Home Assistant host: the stove looks up `netport.lohberger.com` and connects to port
-   `50505`. Override that name on the DNS server the stove gets from your router, then power-cycle the stove. It only
-   looks the name up when it starts, so without a restart it keeps talking to the vendor server.
+   `50505`. Override that name on the DNS server the stove gets from your router, then disconnect the stove from mains
+   for a moment. It only looks the name up when it starts, and a normal restart is not enough: without a complete
+   power cut it keeps talking to the vendor server.
 
 Until the stove connects for the first time, every datapoint entity shows as unavailable.
 

@@ -42,7 +42,7 @@ def reply_for(command: str) -> bytes:
 
     """
     if command == "VERSION":
-        return b"LHBGR,UI,HW4.0.0,SW2.0.96"
+        return b"LHBGR,UI,HW4.0.0,SW2.0.99"
     if command == "BYE":
         return b"BYE"
     if command.startswith("SETPARAM"):

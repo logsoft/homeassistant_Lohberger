@@ -31,7 +31,7 @@ WRITABLE_PARAMS: dict[int, tuple[int, int]] = {
 
 # Software versions from the stove's VERSION reply that the protocol was checked against. Any other firmware gets a
 # repair warning, and no write is sent to it.
-TESTED_FIRMWARE: frozenset[str] = frozenset({"2.0.96"})
+TESTED_FIRMWARE: frozenset[str] = frozenset({"2.0.99"})
 
 # The heating schedule changes only through the stove's panel or app, so it is read at most this often (seconds).
 SCHEDULE_INTERVAL = 60.0
