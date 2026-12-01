@@ -92,24 +92,28 @@ async def test_split_replies_are_joined(harness: Harness) -> None:
     assert harness.results[0].values[4105] == 7000
 
 
-async def test_extra_reply_does_not_shift_values(harness: Harness) -> None:
-    """Two replies merged into one segment: the extra one is dropped instead of landing on the next parameter."""
-    await harness.stove(GETPARAM4101=b"262;999;").session()
+async def test_replies_in_the_real_stove_format(harness: Harness) -> None:
+    """Bare replies as the real stove sends them; spaces and `;` around a value are padding."""
+    await harness.stove(VERSION=b"LHBGR,UI,HW4.0.0,SW2.0.96", GETPARAM4100=b"  ;0", GETPARAM4105=b"7000").session()
     await asyncio.sleep(0.05)
 
-    values = harness.results[0].values
-    assert values[4101] == 262
-    assert values[4100] == 0
-    assert 999 not in values.values()
+    result = harness.results[0]
+    assert result.version == "LHBGR,UI,HW4.0.0,SW2.0.96"
+    assert result.values[4100] == 0
+    assert result.values[4105] == 7000
+    assert result.errors == 0
 
 
-async def test_reply_without_terminator(harness: Harness) -> None:
-    """A reply without `;` counts as complete once the line goes quiet."""
-    await harness.stove(GETPARAM4100=b"17").session()
+async def test_late_reply_does_not_shift_values(harness: Harness) -> None:
+    """A reply that arrives after its timeout is dropped instead of landing on the next parameter."""
+    await harness.stove(GETPARAM4100=b"17").session(slow={"GETPARAM4100": 0.4})
     await asyncio.sleep(0.05)
 
-    assert harness.results[0].values[4100] == 17
-    assert harness.results[0].values[4105] == 7000
+    result = harness.results[0]
+    assert 4100 not in result.values
+    assert result.values[4105] == 7000
+    assert 17 not in result.values.values()
+    assert result.errors == 1
 
 
 async def test_missing_reply_is_skipped(harness: Harness) -> None:
@@ -155,7 +159,7 @@ async def test_hang_up_keeps_partial_values(harness: Harness) -> None:
 async def test_queued_write_is_sent_and_cleared(harness: Harness) -> None:
     """A queued write goes out before the reads and leaves the queue once acknowledged."""
     harness.server.queue_write(4096, 1)
-    stove = harness.stove(**{"SETPARAM4096=1": b"OK;", "GETPARAM4096": b"1;"})
+    stove = harness.stove(**{"SETPARAM4096=1": b"OK", "GETPARAM4096": b"1"})
     await stove.session()
     await asyncio.sleep(0.05)
 
@@ -168,7 +172,7 @@ async def test_queued_write_is_sent_and_cleared(harness: Harness) -> None:
 async def test_rejected_write_stays_queued(harness: Harness) -> None:
     """A write the stove rejects stays queued for the next session."""
     harness.server.queue_write(4096, 1)
-    await harness.stove(**{"SETPARAM4096=1": b"ERR;"}).session()
+    await harness.stove(**{"SETPARAM4096=1": b"ERR"}).session()
     await asyncio.sleep(0.05)
 
     assert harness.results[0].failed_writes == {4096: "ERR"}

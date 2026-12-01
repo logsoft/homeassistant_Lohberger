@@ -46,8 +46,9 @@ This integration is only tested with Firmware xxxx
 2. Restart Home Assistant.
 3. Add the integration **Lohberger Pellet Stove**. Keep the listen address `0.0.0.0` and the port `50505` unless you
    need something else.
-4. Point the stove at the Home Assistant host, usually with a DNS override or a NAT rule for the server address the
-   stove reports to.
+4. Point the stove at the Home Assistant host: the stove looks up `netport.lohberger.com` and connects to port
+   `50505`. Override that name on the DNS server the stove gets from your router, then power-cycle the stove. It only
+   looks the name up when it starts, so without a restart it keeps talking to the vendor server.
 
 Until the stove connects for the first time, every datapoint entity shows as unavailable.
 
@@ -96,8 +97,10 @@ queued.
 
 ## Connection handling
 
-- Replies are framed on their `;` terminator, so a reply split across packets or two replies arriving together never
-  shift a value onto the wrong parameter.
+- The stove answers each command with one bare value and no terminator. A reply is everything that arrives until the
+  line has been quiet for 50 ms, so a reply split across two packets is still one value. Spaces and `;` around a
+  value are dropped.
+- A reply that comes in after its timeout is discarded, so it never lands on the next parameter.
 - Every reply has a timeout and so does the whole session (120 s); a stove that stops answering ends the session.
 - If the stove hangs up mid-session, the values read so far are kept.
 - A new connection replaces a stuck one, so sessions never pile up.
@@ -105,9 +108,9 @@ queued.
 - Write acknowledgements are checked; a failed write stays queued for the next session.
 - Everything runs in Home Assistant's event loop, and the port is released cleanly when the integration unloads.
 
-**Protocol assumptions to verify on the real stove.** Replies are assumed to end with `;`. If a reply has no `;`, it counts as complete once the line has been quiet for 0.3 s. A `SETPARAM` reply
-counts as rejected when it contains `ERR`, `FAIL`, `NAK` or `NOK`. With debug logging enabled, every command and reply
-is logged:
+The protocol details come from a recording of the stove talking to the vendor server (firmware `SW2.0.96`): the stove
+acknowledges a write with `OK` and answers `BYE` with `BYE`. A `SETPARAM` reply counts as rejected when it contains
+`ERR`, `FAIL`, `NAK` or `NOK`. With debug logging enabled, every command and reply is logged:
 
 ```yaml
 logger:

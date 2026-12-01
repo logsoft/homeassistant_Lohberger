@@ -174,11 +174,11 @@ class LohbergerStoveServer:
             self._on_session(result)
 
     async def _run_session(self, connection: LohbergerStoveConnection, result: LohbergerStoveSessionResult) -> None:
-        result.version = await connection.command("VERSION", until_quiet=True)
+        result.version = await connection.command("VERSION")
         await self._send_writes(connection, result)
         all_read = await self._read_params(connection, result)
         with suppress(TimeoutError, LohbergerStoveConnectionClosedError, OSError):
-            await connection.command("BYE", until_quiet=True, timeout=BYE_TIMEOUT)
+            await connection.command("BYE", timeout=BYE_TIMEOUT)
         result.complete = all_read
 
     async def _send_writes(self, connection: LohbergerStoveConnection, result: LohbergerStoveSessionResult) -> None:
