@@ -23,7 +23,7 @@ def test_defaults_are_valid_and_complete() -> None:
     by_id = {dp.id: dp for dp in datapoints}
     assert by_id["p4101_TempKessel"].scale == 4
     assert by_id["p4096_ON-OFF"].type is DatapointType.SWITCH
-    assert (by_id["p51_powersetting"].min_value, by_id["p51_powersetting"].max_value) == (1, 10)
+    assert (by_id["p51_powersetting"].min_value, by_id["p51_powersetting"].max_value) == (5, 10)
     assert by_id["p4113_RostCmdAuf"].on_value == 8000
     assert by_id["p4113_RostCmdZu"].on_value == 7000
 
@@ -31,11 +31,11 @@ def test_defaults_are_valid_and_complete() -> None:
 @pytest.mark.unit
 def test_round_trip_keeps_only_non_defaults() -> None:
     """The stored form leaves out defaults and loads back to the same datapoint."""
-    datapoint = Datapoint(id="p51", name="Mode", param=51, type=DatapointType.SELECT, options={2: "Low", 8: "High"})
+    datapoint = Datapoint(id="p51", name="Mode", param=51, type=DatapointType.SELECT, options={5: "Low", 8: "High"})
 
     stored = datapoint.to_dict()
 
-    assert stored == {"id": "p51", "name": "Mode", "param": 51, "type": "select", "options": {"2": "Low", "8": "High"}}
+    assert stored == {"id": "p51", "name": "Mode", "param": 51, "type": "select", "options": {"5": "Low", "8": "High"}}
     assert Datapoint.from_dict(stored) == datapoint
 
 
@@ -73,9 +73,9 @@ def test_scaling() -> None:
             id="switch-values",
         ),
         pytest.param(
-            {"id": "k", "name": "x", "param": 51, "type": "number", "min_value": 1, "max_value": 20},
+            {"id": "k", "name": "x", "param": 51, "type": "number", "min_value": 1, "max_value": 4},
             "write_value_not_allowed",
-            id="number-max",
+            id="number-outside",
         ),
         pytest.param(
             {"id": "k", "name": "x", "param": 51, "type": "number", "min_value": 1, "max_value": 10, "scale": 10},
@@ -115,9 +115,9 @@ def test_read_types_accept_any_parameter() -> None:
         pytest.param(4096, 0, True, id="off"),
         pytest.param(4096, 1, True, id="on"),
         pytest.param(4096, 2, False, id="on-off-out-of-range"),
-        pytest.param(51, 1, True, id="power-min"),
+        pytest.param(51, 5, True, id="power-min"),
         pytest.param(51, 10, True, id="power-max"),
-        pytest.param(51, 0, False, id="power-below"),
+        pytest.param(51, 4, False, id="power-below"),
         pytest.param(51, 11, False, id="power-above"),
         pytest.param(52, 1, False, id="read-only-param"),
     ],
@@ -125,6 +125,24 @@ def test_read_types_accept_any_parameter() -> None:
 def test_write_allowlist(param: int, value: int, allowed: bool) -> None:
     """Only on/off and the power setting, within their ranges, may be written."""
     assert is_write_allowed(param, value) is allowed
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("min_value", "max_value", "expected"),
+    [
+        pytest.param(1, 10, (5, 10), id="stored-wider"),
+        pytest.param(6, 8, (6, 8), id="inside"),
+        pytest.param(1, 20, (5, 10), id="both-sides"),
+    ],
+)
+def test_number_range_is_narrowed_to_allowlist(min_value: float, max_value: float, expected: tuple) -> None:
+    """A stored range wider than the allowlist stays usable and only offers the allowed part."""
+    datapoint = Datapoint.from_dict(
+        {"id": "k", "name": "x", "param": 51, "type": "number", "min_value": min_value, "max_value": max_value}
+    )
+
+    assert datapoint.allowed_number_range() == expected
 
 
 @pytest.mark.unit

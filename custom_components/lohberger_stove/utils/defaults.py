@@ -21,7 +21,7 @@ DEFAULT_DATAPOINTS: list[dict[str, Any]] = [
         "name": "Power setting",
         "param": 51,
         "type": "number",
-        "min_value": 1.0,
+        "min_value": 5.0,
         "max_value": 10.0,
         "step": 1.0,
     },

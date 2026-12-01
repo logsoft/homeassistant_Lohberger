@@ -90,12 +90,12 @@ For safety, only two parameters can ever be written to the stove:
 | Parameter | Meaning       | Allowed raw values |
 | --------- | ------------- | ------------------ |
 | 4096      | On / off      | 0, 1               |
-| 51        | Power setting | 1–10               |
+| 51        | Power setting | 5–10               |
 
 Every other parameter is read-only, so none of the stove's setup parameters can be changed from Home Assistant. The
 list is fixed in the code and cannot be changed in the options: a switch, number, select or button datapoint is only
 accepted for these two parameters and only with values in their range, and every write is checked again before it is
-queued.
+queued. A power-setting number configured with a wider range keeps working and only offers 5–10.
 
 ## Heating schedule
 

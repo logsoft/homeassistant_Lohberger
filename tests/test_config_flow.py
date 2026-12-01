@@ -92,7 +92,7 @@ async def test_options_add_edit_remove_save(hass: HomeAssistant, init_integratio
         flow_id, {"name": "Power level", "param": 51, "type": "number"}
     )
     result = await hass.config_entries.options.async_configure(
-        flow_id, {"min_value": 2, "max_value": 10, "step": 1, "enabled_default": True}
+        flow_id, {"min_value": 6, "max_value": 10, "step": 1, "enabled_default": True}
     )
     assert result["type"] is FlowResultType.MENU
 
@@ -118,7 +118,7 @@ async def test_options_add_edit_remove_save(hass: HomeAssistant, init_integratio
         "state_class": "measurement",
     }
     assert stored["p51_powersetting"]["name"] == "Power level"
-    assert stored["p51_powersetting"]["min_value"] == 2
+    assert stored["p51_powersetting"]["min_value"] == 6
     assert "p4100_Error" not in stored
     assert init_integration.options[CONF_READ_TIMEOUT] == 2
     assert hass.states.get("sensor.lohberger_pellet_stove_pellets_left") is not None
@@ -153,7 +153,7 @@ async def test_options_validation_errors(hass: HomeAssistant, init_integration: 
     assert result["errors"] == {"base": "write_value_not_allowed"}
 
     result = await hass.config_entries.options.async_configure(
-        flow_id, {"options": "1=Low\n10=High", "enabled_default": True}
+        flow_id, {"options": "5=Low\n10=High", "enabled_default": True}
     )
     assert result["type"] is FlowResultType.MENU
 
