@@ -26,12 +26,14 @@ from custom_components.lohberger_stove.const import (
     DOMAIN,
     LOGGER,
     SESSION_TIMEOUT,
+    TESTED_FIRMWARE,
 )
 from custom_components.lohberger_stove.utils.datapoints import Datapoint, RawValue, load_datapoints
+from custom_components.lohberger_stove.utils.firmware import parse_firmware
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
@@ -41,6 +43,17 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 AVAILABILITY_CHECK_INTERVAL = timedelta(minutes=1)
+
+
+def untested_firmware_issue_id(entry_id: str) -> str:
+    """
+    Return the repair issue ID for one config entry's untested-firmware warning.
+
+    Returns:
+        The issue ID.
+
+    """
+    return f"untested_firmware_{entry_id}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,9 +143,16 @@ class LohbergerStoveDataUpdateCoordinator(DataUpdateCoordinator[LohbergerStoveSt
         Queue a write for the next session and show it right away.
 
         Raises:
-            ServiceValidationError: If the parameter is read-only or the value is outside its allowed range.
+            ServiceValidationError: If the parameter is read-only, the value is outside its allowed range, or the
+                stove runs firmware that was not tested.
 
         """
+        if self.data.version is not None and not parse_firmware(self.data.version).tested:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="untested_firmware",
+                translation_placeholders={"firmware": self.data.version},
+            )
         try:
             self.server.queue_write(param, value)
         except LohbergerStoveWriteNotAllowedError as err:
@@ -152,7 +172,7 @@ class LohbergerStoveDataUpdateCoordinator(DataUpdateCoordinator[LohbergerStoveSt
         # A write the stove acknowledged holds until the next read says otherwise.
         values |= {param: value for param, value in result.written.items() if param not in result.values}
         if result.version and result.version != self.data.version:
-            self._update_device_version(result.version)
+            self._update_firmware(result.version)
         self.async_set_updated_data(
             LohbergerStoveState(
                 values=values,
@@ -165,13 +185,30 @@ class LohbergerStoveDataUpdateCoordinator(DataUpdateCoordinator[LohbergerStoveSt
             )
         )
 
-    def _update_device_version(self, version: str) -> None:
+    def _update_firmware(self, version: str) -> None:
+        """Put the firmware on the device and raise or clear the untested-firmware warning."""
+        firmware = parse_firmware(version)
         registry = dr.async_get(self.hass)
         device = registry.async_get_device_by_identifier(
             (DOMAIN, self.config_entry.entry_id), self.config_entry.entry_id
         )
         if device is not None:
-            registry.async_update_device(device.id, sw_version=version)
+            registry.async_update_device(
+                device.id, sw_version=firmware.software or version, hw_version=firmware.hardware
+            )
+        issue_id = untested_firmware_issue_id(self.config_entry.entry_id)
+        if firmware.tested:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="untested_firmware",
+            translation_placeholders={"firmware": version, "tested": ", ".join(sorted(TESTED_FIRMWARE))},
+        )
 
     @callback
     def _async_check_availability(self, _now: datetime) -> None:

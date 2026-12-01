@@ -227,6 +227,15 @@
     },
     "write_not_allowed": {
       "message": "Writing {value} to parameter {param} is not allowed. Only parameter 4096 (0–1) and 51 (1–10) can be written."
+    },
+    "untested_firmware": {
+      "message": "The stove runs firmware {firmware}, which this integration was not tested with. Writes are blocked for safety."
+    }
+  },
+  "issues": {
+    "untested_firmware": {
+      "title": "Stove firmware not tested",
+      "description": "The stove reports firmware `{firmware}`. This integration was only tested with software version {tested}, and the protocol may differ on other firmware.\n\nValues are still read, but every write (power on/off, power setting) is blocked for safety. Queued writes were discarded."
     }
   }
 }

@@ -8,12 +8,12 @@ reads the configured datapoints whenever the stove connects and sends queued wri
 from typing import TYPE_CHECKING
 
 from homeassistant.const import Platform
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 import homeassistant.helpers.config_validation as cv
 from homeassistant.loader import async_get_loaded_integration
 
 from .const import DOMAIN
-from .coordinator import LohbergerStoveDataUpdateCoordinator
+from .coordinator import LohbergerStoveDataUpdateCoordinator, untested_firmware_issue_id
 from .data import LohbergerStoveData
 from .sensor.diagnostic import DIAGNOSTIC_KEYS
 
@@ -57,6 +57,14 @@ async def async_unload_entry(
 ) -> None:
     """Unload a config entry; the server stops through the entry's unload callbacks."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+
+
+async def async_remove_entry(
+    hass: HomeAssistant,
+    entry: LohbergerStoveConfigEntry,
+) -> None:
+    """Drop the entry's untested-firmware warning together with the entry."""
+    ir.async_delete_issue(hass, DOMAIN, untested_firmware_issue_id(entry.entry_id))
 
 
 def _async_remove_stale_entities(

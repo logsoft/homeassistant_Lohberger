@@ -29,5 +29,9 @@ WRITABLE_PARAMS: dict[int, tuple[int, int]] = {
     4096: (0, 1),
 }
 
+# Software versions from the stove's VERSION reply that the protocol was checked against. Any other firmware gets a
+# repair warning, and no write is sent to it.
+TESTED_FIRMWARE: frozenset[str] = frozenset({"2.0.96"})
+
 # Hard limit for one whole session, so a stuck connection can never block the next one.
 SESSION_TIMEOUT = 120.0
