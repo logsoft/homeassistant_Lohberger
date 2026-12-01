@@ -10,11 +10,7 @@ STATE_OFF = "off"
 
 
 class LohbergerStoveScheduleSensor(SensorEntity, LohbergerStoveEntity):
-    """
-    Show one schedule slot as its start and end time, or `off` when the slot is unused.
-
-    Weekdays stay a bit pattern until it is known which bit is which day.
-    """
+    """Show one schedule slot as its start and end time, or `off` when the slot is unused."""
 
     def __init__(self, coordinator: LohbergerStoveDataUpdateCoordinator, slot: int) -> None:
         """Initialize the sensor for slot `slot` (0-based; shown 1-based)."""
@@ -42,14 +38,15 @@ class LohbergerStoveScheduleSensor(SensorEntity, LohbergerStoveEntity):
         return f"{slot.start}–{slot.end}" if slot.active else STATE_OFF
 
     @property
-    def extra_state_attributes(self) -> dict[str, str | int | None]:
-        """Expose start, end, the days bits and the raw fields."""
+    def extra_state_attributes(self) -> dict[str, str | int | list[str] | None]:
+        """Expose start, end, the weekdays, the days bits and the raw fields."""
         slot = self.coordinator.data.schedule.get(self._slot)
         if slot is None:
             return {}
         return {
             "start": slot.start,
             "end": slot.end,
+            "weekdays": slot.weekdays,
             "days": slot.days,
             "days_mask": slot.days_mask,
             "mode": slot.mode,

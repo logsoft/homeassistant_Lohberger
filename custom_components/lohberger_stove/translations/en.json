@@ -228,8 +228,11 @@
           "end": {
             "name": "End"
           },
+          "weekdays": {
+            "name": "Weekdays"
+          },
           "days": {
-            "name": "Days (bit 0 first)"
+            "name": "Days (bit 0 = Monday)"
           },
           "days_mask": {
             "name": "Days bitmask"
