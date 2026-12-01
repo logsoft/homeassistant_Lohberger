@@ -85,7 +85,7 @@ async def test_session_reads_every_param_once(harness: Harness) -> None:
         "BYE",
     ]
     (result,) = harness.results
-    assert result.version == "LHBGR,UI,HW4.0.0,SW2.0.96"
+    assert result.version == "LHBGR,UI,HW4.0.0,SW2.0.99"
     assert result.values == {4101: 262, 4100: 0, 4105: 7000, 4113: 8000, 4096: 0}
     assert result.schedule[0] == "7,23,9,30,123,3"
     assert result.schedule[5] == "255,255,255,255,0,255"
@@ -104,11 +104,11 @@ async def test_split_replies_are_joined(harness: Harness) -> None:
 
 async def test_replies_in_the_real_stove_format(harness: Harness) -> None:
     """Bare replies as the real stove sends them; spaces and `;` around a value are padding."""
-    await harness.stove(VERSION=b"LHBGR,UI,HW4.0.0,SW2.0.96", GETPARAM4100=b"  ;0", GETPARAM4105=b"7000").session()
+    await harness.stove(VERSION=b"LHBGR,UI,HW4.0.0,SW2.0.99", GETPARAM4100=b"  ;0", GETPARAM4105=b"7000").session()
     await asyncio.sleep(0.05)
 
     result = harness.results[0]
-    assert result.version == "LHBGR,UI,HW4.0.0,SW2.0.96"
+    assert result.version == "LHBGR,UI,HW4.0.0,SW2.0.99"
     assert result.values[4100] == 0
     assert result.values[4105] == 7000
     assert result.errors == 0
