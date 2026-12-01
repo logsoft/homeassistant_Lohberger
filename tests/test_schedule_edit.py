@@ -220,3 +220,58 @@ async def test_schedule_edit_blocked_on_untested_firmware(
         )
 
     assert exc_info.value.translation_key == "untested_firmware"
+
+
+async def test_weekday_switches_show_and_change_the_days(
+    hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any
+) -> None:
+    """Each slot has a switch per weekday; turning one on writes the slot with that day added."""
+    await run_session(hass, init_integration, stove)
+
+    assert hass.states.get(f"switch.{PREFIX}_schedule_slot_1_monday").state == "on"
+    assert hass.states.get(f"switch.{PREFIX}_schedule_slot_1_wednesday").state == "off"
+
+    await hass.services.async_call(
+        "switch", "turn_on", {ATTR_ENTITY_ID: f"switch.{PREFIX}_schedule_slot_1_wednesday"}, blocking=True
+    )
+    wednesday = hass.states.get(f"switch.{PREFIX}_schedule_slot_1_wednesday")
+    assert wednesday.state == "on"
+    assert wednesday.attributes["pending_write"] is True
+
+    stove.received.clear()
+    stove.replies |= {"SETTIMES2,0,7,23,9,30,127,3": b"OK", "GETPARAM2,0": b"7,23,9,30,127,3"}
+    await run_session(hass, init_integration, stove)
+
+    assert stove.received[1] == "SETTIMES2,0,7,23,9,30,127,3"
+    assert hass.states.get(f"switch.{PREFIX}_schedule_slot_1_wednesday").attributes["pending_write"] is False
+
+
+async def test_turning_off_every_weekday_keeps_the_times(
+    hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any
+) -> None:
+    """Switching off the last weekday turns the slot off; switching one on again brings back its times."""
+    await run_session(hass, init_integration, stove)
+    await set_slot(hass, device_id=device_id(dr.async_get(hass), init_integration), slot=1, weekdays=["mon"])
+
+    await hass.services.async_call(
+        "switch", "turn_off", {ATTR_ENTITY_ID: f"switch.{PREFIX}_schedule_slot_1_monday"}, blocking=True
+    )
+    assert init_integration.runtime_data.coordinator.server.pending_schedule == {0: "7,23,9,30,0,3"}
+    assert hass.states.get(f"time.{PREFIX}_schedule_slot_1_start").state == "07:23:00"
+
+    await hass.services.async_call(
+        "switch", "turn_on", {ATTR_ENTITY_ID: f"switch.{PREFIX}_schedule_slot_1_friday"}, blocking=True
+    )
+    assert init_integration.runtime_data.coordinator.server.pending_schedule == {0: "7,23,9,30,16,3"}
+
+
+async def test_weekday_on_a_slot_without_times_is_refused(
+    hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any
+) -> None:
+    """A slot that has no times cannot get a weekday."""
+    await run_session(hass, init_integration, stove)
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "switch", "turn_on", {ATTR_ENTITY_ID: f"switch.{PREFIX}_schedule_slot_5_monday"}, blocking=True
+        )

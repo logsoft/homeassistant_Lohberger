@@ -18,6 +18,7 @@ from .data import LohbergerStoveData
 from .sensor.diagnostic import DIAGNOSTIC_KEYS
 from .sensor.schedule import SCHEDULE_KEYS
 from .service_actions import async_setup_services
+from .switch.schedule_weekday import SCHEDULE_WEEKDAY_KEYS
 from .time.schedule import SCHEDULE_TIME_KEYS
 
 if TYPE_CHECKING:
@@ -88,6 +89,7 @@ def _async_remove_stale_entities(
     expected = {(dp.type.platform.value, f"{entry.entry_id}_{dp.id}") for dp in coordinator.datapoints}
     expected |= {(Platform.SENSOR.value, f"{entry.entry_id}_{key}") for key in (*DIAGNOSTIC_KEYS, *SCHEDULE_KEYS)}
     expected |= {(Platform.TIME.value, f"{entry.entry_id}_{key}") for key in SCHEDULE_TIME_KEYS}
+    expected |= {(Platform.SWITCH.value, f"{entry.entry_id}_{key}") for key in SCHEDULE_WEEKDAY_KEYS}
     registry = er.async_get(hass)
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         if (entity.domain, entity.unique_id) not in expected:

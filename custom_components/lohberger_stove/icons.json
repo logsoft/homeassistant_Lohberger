@@ -24,6 +24,50 @@
       "schedule_slot_end": {
         "default": "mdi:clock-end"
       }
+    },
+    "switch": {
+      "schedule_slot_mon": {
+        "default": "mdi:calendar-remove",
+        "state": {
+          "on": "mdi:calendar-check"
+        }
+      },
+      "schedule_slot_tue": {
+        "default": "mdi:calendar-remove",
+        "state": {
+          "on": "mdi:calendar-check"
+        }
+      },
+      "schedule_slot_wed": {
+        "default": "mdi:calendar-remove",
+        "state": {
+          "on": "mdi:calendar-check"
+        }
+      },
+      "schedule_slot_thu": {
+        "default": "mdi:calendar-remove",
+        "state": {
+          "on": "mdi:calendar-check"
+        }
+      },
+      "schedule_slot_fri": {
+        "default": "mdi:calendar-remove",
+        "state": {
+          "on": "mdi:calendar-check"
+        }
+      },
+      "schedule_slot_sat": {
+        "default": "mdi:calendar-remove",
+        "state": {
+          "on": "mdi:calendar-check"
+        }
+      },
+      "schedule_slot_sun": {
+        "default": "mdi:calendar-remove",
+        "state": {
+          "on": "mdi:calendar-check"
+        }
+      }
     }
   },
   "services": {
