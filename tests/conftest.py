@@ -157,6 +157,12 @@ DEFAULT_REPLIES: dict[str, bytes | Callable[[], bytes]] = {
     "GETPARAM4113": b"8000",
     "GETPARAM4096": b"0",
     "GETPARAM51": b"4",
+    "GETPARAM2,0": b"7,23,9,30,123,3",
+    "GETPARAM2,1": b"13,0,16,30,127,3",
+    "GETPARAM2,2": b"19,0,21,30,127,3",
+    "GETPARAM2,3": b"2,0,4,30,127,3",
+    "GETPARAM2,4": b"255,255,255,255,0,3",
+    "GETPARAM2,5": b"255,255,255,255,0,255",
 }
 
 

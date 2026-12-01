@@ -24,6 +24,15 @@ VALUES: dict[int, int] = {
 }
 
 
+# The heating schedule as recorded from a real stove.
+SCHEDULE = {
+    "0": b"7,23,9,30,123,3",
+    "1": b"13,0,16,30,127,3",
+    "2": b"19,0,21,30,127,3",
+    "3": b"2,0,4,30,127,3",
+}
+
+
 def reply_for(command: str) -> bytes:
     """
     Answer one command.
@@ -40,6 +49,8 @@ def reply_for(command: str) -> bytes:
         param, _, value = command.removeprefix("SETPARAM").partition("=")
         VALUES[int(param)] = int(value)
         return b"OK"
+    if command.startswith("GETPARAM2,"):
+        return SCHEDULE.get(command.removeprefix("GETPARAM2,"), b"255,255,255,255,0,255")
     if command.startswith("GETPARAM"):
         param = int(command.removeprefix("GETPARAM"))
         value = VALUES.get(param, random.randint(0, 100))

@@ -218,6 +218,26 @@
       },
       "pending_writes": {
         "name": "Pending writes"
+      },
+      "schedule_slot": {
+        "name": "Schedule slot {slot}",
+        "state_attributes": {
+          "start": {
+            "name": "Start"
+          },
+          "end": {
+            "name": "End"
+          },
+          "days": {
+            "name": "Days (bit 0 first)"
+          },
+          "days_mask": {
+            "name": "Days bitmask"
+          },
+          "mode": {
+            "name": "Mode"
+          }
+        }
       }
     }
   },

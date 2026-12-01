@@ -53,6 +53,22 @@ async def test_session_updates_entities(hass: HomeAssistant, init_integration: M
     assert stove.received.count("GETPARAM4113") == 1
 
 
+async def test_schedule_slots(hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any) -> None:
+    """Each schedule slot shows its time range with the days as bits; unused slots show off."""
+    await run_session(hass, init_integration, stove)
+
+    slot = hass.states.get(f"sensor.{PREFIX}_schedule_slot_1")
+    assert slot.state == "07:23–09:30"
+    assert slot.attributes["start"] == "07:23"
+    assert slot.attributes["end"] == "09:30"
+    assert slot.attributes["days"] == "1101111"
+    assert slot.attributes["days_mask"] == 123
+    assert slot.attributes["mode"] == 3
+    assert hass.states.get(f"sensor.{PREFIX}_schedule_slot_2").state == "13:00–16:30"
+    assert hass.states.get(f"sensor.{PREFIX}_schedule_slot_5").state == "off"
+    assert hass.states.get(f"sensor.{PREFIX}_schedule_slot_6").state == "off"
+
+
 async def test_device_gets_firmware_version(hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any) -> None:
     """The VERSION reply becomes the device's firmware version."""
     await run_session(hass, init_integration, stove)

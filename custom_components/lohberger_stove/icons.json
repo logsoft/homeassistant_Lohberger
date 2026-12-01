@@ -12,6 +12,9 @@
       },
       "session_errors": {
         "default": "mdi:alert-circle-outline"
+      },
+      "schedule_slot": {
+        "default": "mdi:calendar-clock"
       }
     }
   }

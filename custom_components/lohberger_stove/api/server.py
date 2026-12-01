@@ -5,7 +5,8 @@ Each connection is one session:
 
 1. `VERSION` — the reply is the stove's firmware string.
 2. Queued writes — `SETPARAM<param>=<value>` each, one acknowledgement each; dropped unless the firmware is tested.
-3. `GETPARAM<param>` once for every distinct parameter that is configured.
+3. `GETPARAM<param>` once for every distinct parameter that is configured, then — at most every `schedule_interval`
+   seconds — `GETPARAM2,<slot>` for each slot of the heating schedule.
 4. `BYE`, then the connection closes.
 
 A session never hangs: every read has a timeout, the whole session has a hard limit, a new
@@ -23,6 +24,7 @@ from typing import TYPE_CHECKING
 from custom_components.lohberger_stove.const import LOGGER
 from custom_components.lohberger_stove.utils.datapoints import RawValue, is_write_allowed, parse_raw_value
 from custom_components.lohberger_stove.utils.firmware import parse_firmware
+from custom_components.lohberger_stove.utils.schedule import SCHEDULE_SLOTS, schedule_command
 
 from .connection import LohbergerStoveConnection
 from .exceptions import (
@@ -47,6 +49,7 @@ class LohbergerStoveSessionResult:
     peer: str
     version: str | None = None
     values: dict[int, RawValue] = field(default_factory=dict)
+    schedule: dict[int, str] = field(default_factory=dict)
     written: dict[int, int] = field(default_factory=dict)
     failed_writes: dict[int, str] = field(default_factory=dict)
     blocked_writes: dict[int, int] = field(default_factory=dict)
@@ -67,6 +70,7 @@ class LohbergerStoveServer:
         read_timeout: float,
         command_delay: float,
         session_timeout: float,
+        schedule_interval: float,
     ) -> None:
         """
         Set up the server; nothing listens until `async_start`.
@@ -79,6 +83,7 @@ class LohbergerStoveServer:
             read_timeout: Seconds to wait for one reply.
             command_delay: Seconds to pause between two commands.
             session_timeout: Hard limit for one whole session, in seconds.
+            schedule_interval: Read the heating schedule at most this often, in seconds.
 
         """
         self._host = host
@@ -91,6 +96,8 @@ class LohbergerStoveServer:
         self._server: asyncio.Server | None = None
         self._session_task: asyncio.Task[None] | None = None
         self._pending: dict[int, int] = {}
+        self._schedule_interval = schedule_interval
+        self._schedule_read_at: float | None = None
 
     @property
     def pending_writes(self) -> dict[int, int]:
@@ -172,7 +179,7 @@ class LohbergerStoveServer:
 
         if result.errors:
             LOGGER.debug("Stove session finished with %d errors", result.errors)
-        if result.version is not None or result.values or result.written:
+        if result.version is not None or result.values or result.schedule or result.written:
             self._on_session(result)
 
     async def _run_session(self, connection: LohbergerStoveConnection, result: LohbergerStoveSessionResult) -> None:
@@ -211,17 +218,23 @@ class LohbergerStoveServer:
 
     async def _read_params(self, connection: LohbergerStoveConnection, result: LohbergerStoveSessionResult) -> bool:
         """
-        Read every configured parameter once.
+        Read every configured parameter once, then every slot of the heating schedule.
 
         Returns:
             False when the session was given up because the stove stopped answering.
 
         """
+        reads: list[tuple[str, int, bool]] = [
+            (f"GETPARAM{param}", param, False) for param in dict.fromkeys(self._params())
+        ]
+        schedule_due = self._schedule_due()
+        if schedule_due:
+            reads += [(schedule_command(slot), slot, True) for slot in range(SCHEDULE_SLOTS)]
         consecutive_timeouts = 0
-        for param in dict.fromkeys(self._params()):
+        for command, key, is_schedule in reads:
             await asyncio.sleep(self._command_delay)
             try:
-                reply = await connection.command(f"GETPARAM{param}")
+                reply = await connection.command(command)
             except TimeoutError:
                 result.errors += 1
                 consecutive_timeouts += 1
@@ -233,5 +246,16 @@ class LohbergerStoveServer:
             if not reply:
                 result.errors += 1
                 continue
-            result.values[param] = parse_raw_value(reply)
+            if is_schedule:
+                result.schedule[key] = reply
+            else:
+                result.values[key] = parse_raw_value(reply)
+        if schedule_due and len(result.schedule) == SCHEDULE_SLOTS:
+            self._schedule_read_at = asyncio.get_running_loop().time()
         return True
+
+    def _schedule_due(self) -> bool:
+        """Whether the heating schedule was never read completely, or longer ago than the schedule interval."""
+        if self._schedule_read_at is None:
+            return True
+        return asyncio.get_running_loop().time() - self._schedule_read_at >= self._schedule_interval
