@@ -47,6 +47,7 @@ async def async_get_config_entry_diagnostics(
             "errors": state.errors,
             "last_session_complete": state.last_session_complete,
             "pending_writes": {str(param): value for param, value in state.pending.items()},
+            "pending_schedule": {str(slot + 1): slot_state.raw for slot, slot_state in state.pending_schedule.items()},
             "raw_values": {str(param): value for param, value in sorted(state.values.items())},
         },
     }

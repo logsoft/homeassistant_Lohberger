@@ -203,6 +203,17 @@
         "box": "Input box",
         "slider": "Slider"
       }
+    },
+    "weekdays": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
     }
   },
   "entity": {
@@ -239,6 +250,27 @@
           },
           "mode": {
             "name": "Mode"
+          },
+          "pending_write": {
+            "name": "Pending write"
+          }
+        }
+      }
+    },
+    "time": {
+      "schedule_slot_start": {
+        "name": "Schedule slot {slot} start",
+        "state_attributes": {
+          "pending_write": {
+            "name": "Pending write"
+          }
+        }
+      },
+      "schedule_slot_end": {
+        "name": "Schedule slot {slot} end",
+        "state_attributes": {
+          "pending_write": {
+            "name": "Pending write"
           }
         }
       }
@@ -253,12 +285,56 @@
     },
     "untested_firmware": {
       "message": "The stove runs firmware {firmware}, which this integration was not tested with. Writes are blocked for safety."
+    },
+    "schedule_not_read": {
+      "message": "Schedule slot {slot} has not been read from the stove yet. Wait until the stove has connected, then try again."
+    },
+    "schedule_slot_incomplete": {
+      "message": "Schedule slot {slot} has no times yet, so it needs a start and an end. Set it up with the \"Set schedule slot\" action, together with its weekdays."
+    },
+    "schedule_end_before_start": {
+      "message": "In schedule slot {slot} the end must be later than the start."
+    },
+    "schedule_write_not_allowed": {
+      "message": "Writing {fields} to schedule slot {slot} is not allowed."
     }
   },
   "issues": {
     "untested_firmware": {
       "title": "Stove firmware not tested",
       "description": "The stove reports firmware `{firmware}`. This integration was only tested with software version {tested}, and the protocol may differ on other firmware.\n\nValues are still read, but every write (power on/off, power setting) is blocked for safety. Queued writes were discarded."
+    }
+  },
+  "services": {
+    "set_schedule_slot": {
+      "name": "Set schedule slot",
+      "description": "Changes the start, end and weekdays of one slot of the stove's heating schedule. Fields left out keep their current value. The change is sent the next time the stove connects.",
+      "fields": {
+        "device_id": {
+          "name": "Stove",
+          "description": "The stove whose schedule to change."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "Which of the six schedule slots to change."
+        },
+        "start": {
+          "name": "Start",
+          "description": "When heating starts. Leave out to keep the current start."
+        },
+        "end": {
+          "name": "End",
+          "description": "When heating ends; must be later than the start. Leave out to keep the current end."
+        },
+        "weekdays": {
+          "name": "Weekdays",
+          "description": "The days the slot applies to. Select none to turn the slot off while keeping its times. Leave out to keep the current days."
+        },
+        "clear": {
+          "name": "Clear slot",
+          "description": "Turns the slot off and drops its times. Start, end and weekdays are ignored."
+        }
+      }
     }
   }
 }

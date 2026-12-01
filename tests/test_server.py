@@ -275,6 +275,54 @@ async def test_disallowed_write_is_never_sent(harness: Harness, param: int, valu
     assert not [command for command in stove.received if command.startswith("SETPARAM")]
 
 
+async def test_schedule_write_is_sent_and_read_back(harness: Harness) -> None:
+    """A queued schedule write goes out after VERSION and makes the same session read the schedule again."""
+    first = harness.stove()
+    await first.session()
+    harness.server.queue_schedule_write(4, "6,0,8,0,31,3")
+    second = harness.stove(**{"SETTIMES2,4,6,0,8,0,31,3": b"OK", "GETPARAM2,4": b"6,0,8,0,31,3"})
+    await second.session()
+    await asyncio.sleep(0.05)
+
+    assert second.received[1] == "SETTIMES2,4,6,0,8,0,31,3"
+    assert harness.results[1].written_schedule == {4: "6,0,8,0,31,3"}
+    assert len(schedule_reads(second)) == 6
+    assert harness.results[1].schedule[4] == "6,0,8,0,31,3"
+    assert harness.server.pending_schedule == {}
+
+
+async def test_rejected_schedule_write_stays_queued(harness: Harness) -> None:
+    """A schedule write the stove does not acknowledge stays queued for the next session."""
+    harness.server.queue_schedule_write(4, "6,0,8,0,31,3")
+    await harness.stove(**{"SETTIMES2,4,6,0,8,0,31,3": b"ERR"}).session()
+    await asyncio.sleep(0.05)
+
+    assert harness.results[0].failed_schedule == {4: "ERR"}
+    assert harness.server.pending_schedule == {4: "6,0,8,0,31,3"}
+
+
+async def test_untested_firmware_gets_no_schedule_writes(harness: Harness) -> None:
+    """On untested firmware queued schedule writes are dropped, like parameter writes."""
+    harness.server.queue_schedule_write(4, "6,0,8,0,31,3")
+    stove = harness.stove(VERSION=b"LHBGR,UI,HW4.0.0,SW9.9.9")
+    await stove.session()
+    await asyncio.sleep(0.05)
+
+    assert not [command for command in stove.received if command.startswith("SETTIMES")]
+    assert harness.results[0].blocked_schedule == {4: "6,0,8,0,31,3"}
+    assert harness.server.pending_schedule == {}
+
+
+async def test_disallowed_schedule_write_is_never_sent(harness: Harness) -> None:
+    """A schedule write outside the allowed ranges is refused when queued."""
+    with pytest.raises(LohbergerStoveWriteNotAllowedError):
+        harness.server.queue_schedule_write(6, "6,0,8,0,31,3")
+    with pytest.raises(LohbergerStoveWriteNotAllowedError):
+        harness.server.queue_schedule_write(0, "25,0,8,0,31,3")
+
+    assert harness.server.pending_schedule == {}
+
+
 async def test_new_connection_replaces_stuck_session(harness: Harness) -> None:
     """A stove that reconnects while the old session hangs gets a fresh session."""
     reader, writer = await asyncio.open_connection(HOST, harness.port)
