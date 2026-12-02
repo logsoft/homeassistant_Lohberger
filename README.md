@@ -104,8 +104,10 @@ The heating schedule is written with its own command; see [Changing the schedule
 ## Heating schedule
 
 The stove keeps a heating schedule of six time slots. They are read once a minute instead of in every session (it only
-changes through the stove's panel or app) and shown as the sensors
-**Schedule slot 1** to **Schedule slot 6**:
+changes through the stove's panel or app). Each slot is a sub-device of the stove, **Schedule slot 1** to
+**Schedule slot 6**, listed on the stove's device page. A slot's page holds its sensor and its controls, in order:
+**1 Start time**, **2 End time**, then **3 Monday** to **9 Sunday**. The numbers keep that order, because Home Assistant
+sorts a device's entities by name. The slot's sensor carries the name of the slot:
 
 - The state is the time range, e.g. `07:23–09:30`, or `off` for an unused slot.
 - The attributes hold `start`, `end`, `weekdays`, `days`, `days_mask` and `mode`.
@@ -149,7 +151,8 @@ The card finds the slots through the integration, so it works whatever the entit
 To change the schedule from the dashboard, add a **Manual** card per slot as well. It shows the start and end, and one
 button per weekday that turns the day on or off with a tap; tap a time to change it. For slots 2 to 6, change every
 `slot_1` and the title. The entity IDs assume the device is called _Lohberger Pellet Stove_; copy yours from the
-device page if you renamed it.
+slot's device page if you renamed it, or if you installed a version before 0.1.3, whose entities keep their old IDs.
+The slot's device page also offers **Add to dashboard**, which builds a card from its entities.
 
 ```yaml
 type: glance
@@ -157,41 +160,41 @@ title: Slot 1
 columns: 9
 state_color: true
 entities:
-  - entity: time.lohberger_pellet_stove_schedule_slot_1_start
+  - entity: time.lohberger_pellet_stove_schedule_slot_1_1_start_time
     name: Start
-  - entity: time.lohberger_pellet_stove_schedule_slot_1_end
+  - entity: time.lohberger_pellet_stove_schedule_slot_1_2_end_time
     name: End
-  - entity: switch.lohberger_pellet_stove_schedule_slot_1_monday
+  - entity: switch.lohberger_pellet_stove_schedule_slot_1_3_monday
     name: Mo
     show_state: false
     tap_action:
       action: toggle
-  - entity: switch.lohberger_pellet_stove_schedule_slot_1_tuesday
+  - entity: switch.lohberger_pellet_stove_schedule_slot_1_4_tuesday
     name: Tu
     show_state: false
     tap_action:
       action: toggle
-  - entity: switch.lohberger_pellet_stove_schedule_slot_1_wednesday
+  - entity: switch.lohberger_pellet_stove_schedule_slot_1_5_wednesday
     name: We
     show_state: false
     tap_action:
       action: toggle
-  - entity: switch.lohberger_pellet_stove_schedule_slot_1_thursday
+  - entity: switch.lohberger_pellet_stove_schedule_slot_1_6_thursday
     name: Th
     show_state: false
     tap_action:
       action: toggle
-  - entity: switch.lohberger_pellet_stove_schedule_slot_1_friday
+  - entity: switch.lohberger_pellet_stove_schedule_slot_1_7_friday
     name: Fr
     show_state: false
     tap_action:
       action: toggle
-  - entity: switch.lohberger_pellet_stove_schedule_slot_1_saturday
+  - entity: switch.lohberger_pellet_stove_schedule_slot_1_8_saturday
     name: Sa
     show_state: false
     tap_action:
       action: toggle
-  - entity: switch.lohberger_pellet_stove_schedule_slot_1_sunday
+  - entity: switch.lohberger_pellet_stove_schedule_slot_1_9_sunday
     name: Su
     show_state: false
     tap_action:
@@ -202,11 +205,11 @@ Put the six cards in a **Vertical stack** card to keep them together.
 
 ### Changing the schedule
 
-- **Start and end:** every slot has the time entities **Schedule slot 1 start**, **Schedule slot 1 end** and so on.
+- **Start and end:** every slot has the time entities **1 Start time** and **2 End time** on its device page.
   Set them on a dashboard like any other time. A slot that never had times shows none; set it up with the action
   below.
-- **Weekdays:** every slot has one switch per weekday, **Schedule slot 1 Monday** to **Schedule slot 1 Sunday** and
-  so on. Turn a day on or off to add it to the slot or remove it.
+- **Weekdays:** every slot has one switch per weekday, **3 Monday** to **9 Sunday**. Turn a day on or off to add it to
+  the slot or remove it.
 - **Weekdays, unused slots, automations:** the action **Set schedule slot** (`lohberger_stove.set_schedule_slot`)
   changes start, end and weekdays together. Fields you leave out keep their current value.
 - **Turning a slot off:** switch off every weekday, or deselect them all in the action (`weekdays: []`), the way the

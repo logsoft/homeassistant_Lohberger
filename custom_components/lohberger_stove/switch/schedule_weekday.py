@@ -3,14 +3,14 @@
 from typing import Any
 
 from custom_components.lohberger_stove.coordinator import LohbergerStoveDataUpdateCoordinator
-from custom_components.lohberger_stove.entity import LohbergerStoveEntity
+from custom_components.lohberger_stove.entity import LohbergerStoveScheduleEntity
 from custom_components.lohberger_stove.utils.schedule import SCHEDULE_SLOTS, WEEKDAYS
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 
 SCHEDULE_WEEKDAY_KEYS = tuple(f"schedule_slot_{slot + 1}_{day}" for slot in range(SCHEDULE_SLOTS) for day in WEEKDAYS)
 
 
-class LohbergerStoveScheduleWeekday(SwitchEntity, LohbergerStoveEntity):
+class LohbergerStoveScheduleWeekday(SwitchEntity, LohbergerStoveScheduleEntity):
     """
     Whether one schedule slot applies on one weekday.
 
@@ -25,10 +25,9 @@ class LohbergerStoveScheduleWeekday(SwitchEntity, LohbergerStoveEntity):
             SwitchEntityDescription(
                 key=f"schedule_slot_{slot + 1}_{day}",
                 translation_key=f"schedule_slot_{day}",
-                translation_placeholders={"slot": str(slot + 1)},
             ),
+            slot,
         )
-        self._slot = slot
         self._day = day
 
     @property

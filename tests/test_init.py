@@ -206,3 +206,38 @@ async def test_removed_datapoint_removes_entity(hass: HomeAssistant, init_integr
     assert registry.async_get(f"sensor.{PREFIX}_error") is None
     assert registry.async_get(f"binary_sensor.{PREFIX}_tuerzu") is None
     assert registry.async_get(f"sensor.{PREFIX}_tuerzu") is not None
+
+
+async def test_schedule_slots_are_sub_devices(
+    hass: HomeAssistant, init_integration: MockConfigEntry, entity_registry: er.EntityRegistry
+) -> None:
+    """Each schedule slot is a sub-device of the stove that holds the slot's sensor, times and weekdays."""
+    device_registry = dr.async_get(hass)
+    stove = device_registry.async_get_device_by_identifier(
+        (DOMAIN, init_integration.entry_id), init_integration.entry_id
+    )
+    slot = device_registry.async_get_child_device_by_identifier(
+        (DOMAIN, f"{init_integration.entry_id}_schedule_slot_1"), init_integration.entry_id
+    )
+    assert stove is not None
+    assert slot is not None
+    assert slot.parent_device_id == stove.id
+    assert slot.name == "Schedule slot 1"
+
+    names = sorted(
+        entry.original_name or ""
+        for entry in er.async_entries_for_device(entity_registry, slot.id)
+        if entry.domain in ("time", "switch")
+    )
+    assert names == [
+        "1 Start time",
+        "2 End time",
+        "3 Monday",
+        "4 Tuesday",
+        "5 Wednesday",
+        "6 Thursday",
+        "7 Friday",
+        "8 Saturday",
+        "9 Sunday",
+    ]
+    assert hass.states.get(f"sensor.{PREFIX}_schedule_slot_1").attributes["friendly_name"] == "Schedule slot 1"

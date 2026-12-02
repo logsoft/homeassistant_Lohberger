@@ -8,11 +8,11 @@ reads the configured datapoints whenever the stove connects and sends queued wri
 from typing import TYPE_CHECKING
 
 from homeassistant.const import Platform
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 import homeassistant.helpers.config_validation as cv
 from homeassistant.loader import async_get_loaded_integration
 
-from .const import DOMAIN
+from .const import DOMAIN, MANUFACTURER, MODEL
 from .coordinator import LohbergerStoveDataUpdateCoordinator, schedule_times_store, untested_firmware_issue_id
 from .data import LohbergerStoveData
 from .sensor.diagnostic import DIAGNOSTIC_KEYS
@@ -54,9 +54,18 @@ async def async_setup_entry(
 ) -> None:
     """Set up a config entry: start listening for the stove, then forward every platform."""
     coordinator = LohbergerStoveDataUpdateCoordinator(hass, entry)
+    # The schedule slots are sub-devices of the stove, so the stove's device must exist before any platform loads.
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=entry.title,
+        manufacturer=MANUFACTURER,
+        model=MODEL,
+    )
     entry.runtime_data = LohbergerStoveData(
         coordinator=coordinator,
         integration=async_get_loaded_integration(hass, entry.domain),
+        device_id=device.id,
     )
 
     _async_remove_stale_entities(hass, entry, coordinator)
