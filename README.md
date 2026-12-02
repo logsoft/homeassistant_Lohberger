@@ -17,8 +17,9 @@
 > [Apache License 2.0](LICENSE). Never leave a stove unattended because of this integration, follow the
 > manufacturer's instructions and local safety rules, and do not use it if you do not accept these terms.
 
-> [!CAUTION]
-> **As of now untested!**
+> [!NOTE]
+> **Tested on one stove** with firmware `SW2.0.99` (hardware `HW4.0.0`): switching on and off, the power setting,
+> reading the heating schedule, and changing its times and weekdays. Everything else is untested.
 
 A Home Assistant integration for Lohberger pellet stoves.
 
