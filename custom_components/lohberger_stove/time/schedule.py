@@ -4,7 +4,7 @@ from datetime import time
 from enum import StrEnum
 
 from custom_components.lohberger_stove.coordinator import LohbergerStoveDataUpdateCoordinator
-from custom_components.lohberger_stove.entity import LohbergerStoveEntity
+from custom_components.lohberger_stove.entity import LohbergerStoveScheduleEntity
 from custom_components.lohberger_stove.utils.schedule import SCHEDULE_SLOTS
 from homeassistant.components.time import TimeEntity, TimeEntityDescription
 
@@ -21,7 +21,7 @@ SCHEDULE_TIME_KEYS = tuple(
 )
 
 
-class LohbergerStoveScheduleTime(TimeEntity, LohbergerStoveEntity):
+class LohbergerStoveScheduleTime(TimeEntity, LohbergerStoveScheduleEntity):
     """
     Set when one schedule slot starts or ends.
 
@@ -36,10 +36,9 @@ class LohbergerStoveScheduleTime(TimeEntity, LohbergerStoveEntity):
             TimeEntityDescription(
                 key=f"schedule_slot_{slot + 1}_{boundary}",
                 translation_key=f"schedule_slot_{boundary}",
-                translation_placeholders={"slot": str(slot + 1)},
             ),
+            slot,
         )
-        self._slot = slot
         self._boundary = boundary
 
     @property

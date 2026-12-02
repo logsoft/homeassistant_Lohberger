@@ -216,6 +216,11 @@
       }
     }
   },
+  "device": {
+    "schedule_slot": {
+      "name": "Schedule slot {slot}"
+    }
+  },
   "entity": {
     "sensor": {
       "last_contact": {
@@ -231,7 +236,6 @@
         "name": "Pending writes"
       },
       "schedule_slot": {
-        "name": "Schedule slot {slot}",
         "state_attributes": {
           "start": {
             "name": "Start"
@@ -259,7 +263,7 @@
     },
     "time": {
       "schedule_slot_start": {
-        "name": "Schedule slot {slot} start",
+        "name": "1 Start time",
         "state_attributes": {
           "pending_write": {
             "name": "Pending write"
@@ -267,7 +271,7 @@
         }
       },
       "schedule_slot_end": {
-        "name": "Schedule slot {slot} end",
+        "name": "2 End time",
         "state_attributes": {
           "pending_write": {
             "name": "Pending write"
@@ -277,7 +281,7 @@
     },
     "switch": {
       "schedule_slot_mon": {
-        "name": "Schedule slot {slot} Monday",
+        "name": "3 Monday",
         "state_attributes": {
           "pending_write": {
             "name": "Pending write"
@@ -285,7 +289,7 @@
         }
       },
       "schedule_slot_tue": {
-        "name": "Schedule slot {slot} Tuesday",
+        "name": "4 Tuesday",
         "state_attributes": {
           "pending_write": {
             "name": "Pending write"
@@ -293,7 +297,7 @@
         }
       },
       "schedule_slot_wed": {
-        "name": "Schedule slot {slot} Wednesday",
+        "name": "5 Wednesday",
         "state_attributes": {
           "pending_write": {
             "name": "Pending write"
@@ -301,7 +305,7 @@
         }
       },
       "schedule_slot_thu": {
-        "name": "Schedule slot {slot} Thursday",
+        "name": "6 Thursday",
         "state_attributes": {
           "pending_write": {
             "name": "Pending write"
@@ -309,7 +313,7 @@
         }
       },
       "schedule_slot_fri": {
-        "name": "Schedule slot {slot} Friday",
+        "name": "7 Friday",
         "state_attributes": {
           "pending_write": {
             "name": "Pending write"
@@ -317,7 +321,7 @@
         }
       },
       "schedule_slot_sat": {
-        "name": "Schedule slot {slot} Saturday",
+        "name": "8 Saturday",
         "state_attributes": {
           "pending_write": {
             "name": "Pending write"
@@ -325,7 +329,7 @@
         }
       },
       "schedule_slot_sun": {
-        "name": "Schedule slot {slot} Sunday",
+        "name": "9 Sunday",
         "state_attributes": {
           "pending_write": {
             "name": "Pending write"

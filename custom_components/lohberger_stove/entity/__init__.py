@@ -6,5 +6,6 @@ coordinator.data and queue writes through the coordinator; they never touch the 
 """
 
 from .base import LohbergerStoveDatapointEntity, LohbergerStoveEntity
+from .schedule import LohbergerStoveScheduleEntity
 
-__all__ = ["LohbergerStoveDatapointEntity", "LohbergerStoveEntity"]
+__all__ = ["LohbergerStoveDatapointEntity", "LohbergerStoveEntity", "LohbergerStoveScheduleEntity"]

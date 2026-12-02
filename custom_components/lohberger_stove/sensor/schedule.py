@@ -1,7 +1,7 @@
 """One sensor per slot of the stove's heating schedule (read-only)."""
 
 from custom_components.lohberger_stove.coordinator import LohbergerStoveDataUpdateCoordinator
-from custom_components.lohberger_stove.entity import LohbergerStoveEntity
+from custom_components.lohberger_stove.entity import LohbergerStoveScheduleEntity
 from custom_components.lohberger_stove.utils.schedule import SCHEDULE_SLOTS
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
 
@@ -9,20 +9,16 @@ SCHEDULE_KEYS = tuple(f"schedule_slot_{slot + 1}" for slot in range(SCHEDULE_SLO
 STATE_OFF = "off"
 
 
-class LohbergerStoveScheduleSensor(SensorEntity, LohbergerStoveEntity):
-    """Show one schedule slot as its start and end time, or `off` when the slot is unused."""
+class LohbergerStoveScheduleSensor(SensorEntity, LohbergerStoveScheduleEntity):
+    """Show one schedule slot as its start and end time, or `off` when the slot is unused; named after its sub-device."""
 
     def __init__(self, coordinator: LohbergerStoveDataUpdateCoordinator, slot: int) -> None:
         """Initialize the sensor for slot `slot` (0-based; shown 1-based)."""
         super().__init__(
             coordinator,
-            SensorEntityDescription(
-                key=SCHEDULE_KEYS[slot],
-                translation_key="schedule_slot",
-                translation_placeholders={"slot": str(slot + 1)},
-            ),
+            SensorEntityDescription(key=SCHEDULE_KEYS[slot], translation_key="schedule_slot", name=None),
+            slot,
         )
-        self._slot = slot
 
     @property
     def available(self) -> bool:

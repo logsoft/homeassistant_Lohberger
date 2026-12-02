@@ -23,3 +23,4 @@ class LohbergerStoveData:
 
     coordinator: LohbergerStoveDataUpdateCoordinator
     integration: Integration
+    device_id: str
