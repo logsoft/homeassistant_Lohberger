@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.2](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.7...v0.1.2) (2026-12-02)
+
+
+### 🐛 Fixed
+
+* **entity:** name the device model Aquainsert+P ([#24](https://github.com/logsoft/homeassistant_Lohberger/issues/24)) ([2ec5017](https://github.com/logsoft/homeassistant_Lohberger/commit/2ec5017887e86d1d86c84dc533401afde058c575))
+
+
+### Documentation
+
+* state what has been tested on the real stove ([#22](https://github.com/logsoft/homeassistant_Lohberger/issues/22)) ([a4da365](https://github.com/logsoft/homeassistant_Lohberger/commit/a4da365823c4ec355e7defeae031e7a2fae32188))
+
 ## [0.1.2-beta.7](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.6...v0.1.2-beta.7) (2026-12-02)
 
 
