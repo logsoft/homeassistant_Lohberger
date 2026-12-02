@@ -6,7 +6,7 @@ LOGGER: Logger = getLogger(__package__)
 
 DOMAIN = "lohberger_stove"
 MANUFACTURER = "Lohberger"
-MODEL = "Pellet stove"
+MODEL = "Aquainsert+P"
 
 # Where the stove connects to. The stove dials in on its own schedule; HA only listens.
 DEFAULT_HOST = "0.0.0.0"
