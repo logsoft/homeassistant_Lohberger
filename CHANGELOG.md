@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2-beta.7](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.6...v0.1.2-beta.7) (2026-12-02)
+
+
+### 🎉 What's new
+
+* **frontend:** add a week view card for the heating schedule ([#20](https://github.com/logsoft/homeassistant_Lohberger/issues/20)) ([c65eab3](https://github.com/logsoft/homeassistant_Lohberger/commit/c65eab3e8b868402107a70e60312c52da127f226))
+
 ## [0.1.2-beta.6](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.5...v0.1.2-beta.6) (2026-12-01)
 
 
