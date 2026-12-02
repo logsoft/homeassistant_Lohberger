@@ -111,6 +111,24 @@ changes through the stove's panel or app) and shown as the sensors
 - `weekdays` lists the days the slot applies to, `mon` to `sun`. `days` shows the same as bits, bit 0 for Monday:
   `1101111` means every day but Wednesday. The meaning of `mode` (seen: `3` and `255`) is unknown.
 
+### Week view
+
+The integration brings its own card, which draws the week as one row per day, 0 to 24 hours across, with every
+heating period as a green bar. Today is highlighted and a red line marks the current time; a striped bar is a change
+still waiting for the stove. Select a bar to open its schedule slot.
+
+Open a dashboard, choose **Edit dashboard** → **Add card**, and search for **Lohberger heating schedule**. Or add a
+**Manual** card:
+
+```yaml
+type: custom:lohberger-schedule-card
+title: Heating schedule # optional
+```
+
+The card finds the schedule slots itself. After an update, reload the browser page if the card still looks old.
+
+### Table
+
 The integration cannot put a card on your dashboard by itself. To see the schedule as one table, open a dashboard,
 choose **Edit dashboard** → **Add card** → **Manual**, and paste:
 

@@ -20,6 +20,7 @@ from .sensor.schedule import SCHEDULE_KEYS
 from .service_actions import async_setup_services
 from .switch.schedule_weekday import SCHEDULE_WEEKDAY_KEYS
 from .time.schedule import SCHEDULE_TIME_KEYS
+from .utils.frontend import async_register_card
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -41,8 +42,9 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the actions, which exist even while no stove is set up."""
+    """Register the actions, which exist even while no stove is set up, and the heating schedule card."""
     async_setup_services(hass)
+    await async_register_card(hass)
     return True
 
 
