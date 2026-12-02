@@ -73,7 +73,7 @@ async def test_schedule_slots(hass: HomeAssistant, init_integration: MockConfigE
 
 
 async def test_device_gets_firmware_version(hass: HomeAssistant, init_integration: MockConfigEntry, stove: Any) -> None:
-    """The VERSION reply becomes the device's firmware version."""
+    """The VERSION reply becomes the device's firmware version; the device is a Lohberger Aquainsert+P."""
     await run_session(hass, init_integration, stove)
 
     device = dr.async_get(hass).async_get_device_by_identifier(
@@ -82,6 +82,8 @@ async def test_device_gets_firmware_version(hass: HomeAssistant, init_integratio
     assert device is not None
     assert device.sw_version == "2.0.99"
     assert device.hw_version == "4.0.0"
+    assert device.manufacturer == "Lohberger"
+    assert device.model == "Aquainsert+P"
 
 
 async def test_writes_are_queued_until_next_session(
