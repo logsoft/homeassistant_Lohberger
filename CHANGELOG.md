@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2...v0.1.3) (2026-12-02)
+
+
+### 🎉 What's new
+
+* **entity:** give each schedule slot its own sub-device ([#25](https://github.com/logsoft/homeassistant_Lohberger/issues/25)) ([b8f7b1a](https://github.com/logsoft/homeassistant_Lohberger/commit/b8f7b1a633e8f41c599237d9a6fb9d03259e5825))
+
 ## [0.1.2](https://github.com/logsoft/homeassistant_Lohberger/compare/v0.1.2-beta.7...v0.1.2) (2026-12-02)
 
 
