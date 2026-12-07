@@ -77,6 +77,3 @@ Thumbs.db
 [Dd]esktop.ini
 *~
 *.swp
-
-# PyCharm project settings (personal)
-.idea/
